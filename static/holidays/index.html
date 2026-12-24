@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>School holidays calendar: St Mark's Primary</title>
-<meta name="description" content="Subscribe to St Mark's Primary School, Ealing holidays, INSET days and early finishes in Google, Apple or Outlook calendar.">
+<meta name="description" content="Subscribe to St Mark's Primary School, Ealing holidays, INSET days, early finishes and key dates for your child's class in Google, Apple or Outlook calendar.">
 <meta name="apple-mobile-web-app-title" content="Holidays">
 <meta name="theme-color" content="#237A4B">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>">
@@ -28,6 +28,11 @@ header{margin-bottom:1.25rem}
 .school{font-size:.95rem;color:var(--muted);margin:0}
 h1{margin:0;font-size:clamp(2.1rem,8vw,3.4rem);line-height:1.05;letter-spacing:-.02em}
 .lede{margin:.35rem 0 1.5rem;font-size:1.15rem;color:var(--muted)}
+.pick{display:block;margin-bottom:1rem}
+.pick b{display:block;font-size:.95rem;margin-bottom:.35rem}
+select{width:100%;font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.7rem;padding:.55rem .9rem;min-height:2.75rem}
+select:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.hint{margin:.4rem 0 0;color:var(--muted);font-size:.95rem}
 .buttons{display:grid;gap:.6rem}
 .buttons a{display:block;background:var(--veg);color:var(--card);text-decoration:none;text-align:center;font-weight:700;font-size:1.05rem;border-radius:.7rem;padding:.8rem 1rem;min-height:2.75rem}
 .buttons a:hover{filter:brightness(1.1)}
@@ -50,7 +55,16 @@ button:hover{border-color:var(--ink)}
 <div class="wrap">
   <header><p class="school">St Mark's Primary School, Ealing</p></header>
   <h1>School holidays</h1>
-  <p class="lede">Add every holiday, INSET day and early finish to your calendar. Subscribe once and new dates appear automatically.</p>
+  <p class="lede">Add every holiday, INSET day and early finish to your calendar, plus the school's key dates for your child's class. Subscribe once and new dates appear automatically.</p>
+
+  <label class="pick">
+    <b>Which calendar?</b>
+    <select id="feed">
+      <option value="holidays">Holidays only</option>
+      <option value="whole-school">Holidays and whole-school events</option>
+    </select>
+    <p class="hint" id="hint"></p>
+  </label>
 
   <main class="buttons">
     <a id="google" href="#">Add to Google Calendar</a>
@@ -69,25 +83,61 @@ button:hover{border-color:var(--ink)}
 
   <div class="includes">
     <b>What's included</b>
-    <span>Half terms, Christmas, Easter and summer holidays, INSET days, occasional days, bank holidays and 1.30pm early finishes.</span>
+    <span>Half terms, Christmas, Easter and summer holidays, INSET days, occasional days, bank holidays and 1.30pm early finishes. Pick a class to add whole-school events plus trips, assemblies and performances for that year group.</span>
   </div>
 
-  <p class="disclaimer"><span class="updated">Dates last updated on 23 December 2026.</span>This site is not affiliated with St Mark's Primary School and may be out of date. Calendar apps check for changes every few hours, so updates can take up to a day to appear. The dates are taken from the term dates published by the school for <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2025/09/TERM-DATES-FOR-2026-2027-Final.pdf" target="_blank" rel="noopener">2026–27</a> and <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2026/09/TERM-DATES-FOR-2027-2028.pdf" target="_blank" rel="noopener">2027–28</a>. Always check there for the definitive version.</p>
+  <p class="disclaimer"><span class="updated">Term dates last updated on 23 December 2026. Key dates are checked every day.</span>This site is not affiliated with St Mark's Primary School and may be out of date. Calendar apps check for changes every few hours, so updates can take up to a day to appear. The dates are taken from the term dates published by the school for <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2025/09/TERM-DATES-FOR-2026-2027-Final.pdf" target="_blank" rel="noopener">2026–27</a> and <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2026/09/TERM-DATES-FOR-2027-2028.pdf" target="_blank" rel="noopener">2027–28</a>, and the school's <a href="https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/" target="_blank" rel="noopener">key dates</a>. Always check there for the definitive version.</p>
 </div>
+<script type="application/json" id="classes">{"cohorts":[],"yearGroups":[]}</script>
 <script>
 (function(){
-  var https = new URL("st-marks-school-holidays.ics", location.href).href;
-  var webcal = https.replace(/^https?:/, "webcal:");
-  var name = encodeURIComponent("St Mark's school holidays");
   var $ = function(id){return document.getElementById(id)};
-  $("ics-url").value = https;
-  $("google").href = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal);
-  $("apple").href = webcal;
-  $("outlook").href = "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
-  $("office").href = "https://outlook.office.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
-  $("copy").addEventListener("click", function(){
-    navigator.clipboard.writeText(https).then(function(){ $("copy").textContent = "Copied"; });
+  var data = JSON.parse($("classes").textContent);
+  var now = new Date();
+  var academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  var feeds = {
+    "holidays": {file: "st-marks-school-holidays.ics", name: "St Mark's school holidays",
+                 hint: ""},
+    "whole-school": {file: "st-marks-whole-school.ics", name: "St Mark's school calendar",
+                     hint: "Adds events for the whole school, like parents' evenings, fairs and early closures."}
+  };
+  data.yearGroups.forEach(function(yg){
+    var cohort = academicYear - yg.index;
+    if (data.cohorts.indexOf(cohort) < 0 || !yg.classes.length) return;
+    var group = document.createElement("optgroup");
+    group.label = yg.label;
+    yg.classes.forEach(function(c){
+      var key = "cohort-" + cohort + "-" + c;
+      feeds[key] = {file: "st-marks-started-reception-" + cohort + ".ics",
+                    name: "St Mark's school calendar (started Reception " + cohort + ")",
+                    hint: "Adds whole-school events and everything for " + yg.label + " (" + yg.classes.join(" and ") +
+                          "). It moves up with your child each September, so you won't need to subscribe again."};
+      var opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = c + " (" + yg.label + ")";
+      group.appendChild(opt);
+    });
+    $("feed").appendChild(group);
   });
+  function update(){
+    var feed = feeds[$("feed").value];
+    var https = new URL(feed.file, location.href).href;
+    var webcal = https.replace(/^https?:/, "webcal:");
+    var name = encodeURIComponent(feed.name);
+    $("hint").textContent = feed.hint;
+    $("hint").hidden = !feed.hint;
+    $("ics-url").value = https;
+    $("copy").textContent = "Copy";
+    $("google").href = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal);
+    $("apple").href = webcal;
+    $("outlook").href = "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
+    $("office").href = "https://outlook.office.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
+  }
+  $("feed").addEventListener("change", update);
+  $("copy").addEventListener("click", function(){
+    navigator.clipboard.writeText($("ics-url").value).then(function(){ $("copy").textContent = "Copied"; });
+  });
+  update();
 })();
 </script>
 </body>

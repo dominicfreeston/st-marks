@@ -2,27 +2,67 @@
 
 Two small sites for parents at St Mark's Primary School, Ealing, built with [babashka](https://babashka.org) and hosted on Netlify:
 
-- [holidays.freeston.me](https://holidays.freeston.me): a subscribable `.ics` calendar of holidays, INSET days, occasional days and early finishes, with one-click "add to calendar" links.
+- [holidays.freeston.me](https://holidays.freeston.me): subscribable `.ics` calendars of holidays, INSET days, occasional days and early finishes, optionally with the school's key dates for a class, with one-click "add to calendar" links.
 - [lunch.freeston.me](https://lunch.freeston.me): what's for lunch on any school day.
 
 ## Layout
 
-- `static/holidays/`, `static/lunch/`: each site's files, copied into `public/` as is. `static/holidays/_headers` serves `.ics` as `text/calendar`.
+- `static/holidays/`, `static/lunch/`: each site's files, copied into `public/`. `static/holidays/_headers` serves `.ics` as `text/calendar`; the build fills the `classes` script tag in `static/holidays/index.html`.
 - `data/holidays.edn`: the holiday dates. Holidays run from the Saturday after the last day of term to the day before pupils (or staff) return.
-- `src/stmarks/core.clj`: builds both sites, including `public/holidays/st-marks-school-holidays.ics`.
-- `src/stmarks/checks.clj`: checks the holiday data before every build.
+- `data/key-dates.edn`: entries scraped from the school's [key dates page](https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/). Written by `bb scrape`; don't edit it.
+- `data/key-date-overrides.edn`: hand corrections to individual key dates (format at the top of the file).
+- `data/classes.edn`: class names by year group.
+- `certs/`: the intermediate certificate that issued the school's site certificate. The server sends a stale one instead, so `bb scrape` trusts this alongside the default roots. If the school renews under a different intermediate and doesn't fix its chain, the scrape fails; download the new one from the "CA Issuers" URL in the site's certificate.
+- `src/stmarks/`: `core.clj` builds everything, `checks.clj` checks the holiday data, `key_dates.clj` parses and classifies key dates, `scrape.clj` fetches them.
 
-`bb build` writes `public/holidays/` and `public/lunch/`.
+## Tasks
+
+| Command | Does |
+|---|---|
+| `bb build` | checks the data, then writes `public/holidays/` and `public/lunch/` |
+| `bb check` | the checks on their own |
+| `bb scrape [--report FILE]` | fetches the key dates page into `data/key-dates.edn`; `--report` writes an issue body for anything that needs checking |
+| `bb test` | runs the tests |
+
+## Calendars
+
+All in `public/holidays/`:
+
+| File | Contents |
+|---|---|
+| `st-marks-school-holidays.ics` | holidays, closures and early finishes |
+| `st-marks-whole-school.ics` | the above plus key dates for everyone |
+| `st-marks-started-reception-YYYY.ics` | the above plus key dates for the year group that started Reception in September YYYY |
+
+A cohort's feed follows the children up the school, so parents never resubscribe. The landing page turns "my child is in Palmer" into the right cohort for the current school year. Each cohort feed includes both classes in the year group.
+
+## Key dates
+
+A GitHub Actions workflow (`.github/workflows/refresh-key-dates.yml`) runs `bb scrape` every morning, commits any changes (which redeploys both sites) and opens an issue listing new entries the rules weren't sure about.
+
+How entries are handled:
+
+- **Years.** The page shows no years, so each date gets the year that puts it nearest the day it was scraped.
+- **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, or no year group at all, are for everyone.
+- **Duplicates.** Training days, first and last days of term are skipped when `data/holidays.edn` already has them. If it doesn't, they're published for everyone and flagged.
+- **Flagged.** An unknown "X Class", a year and class that don't match, or a weekend date is still published, and listed in the issue. Rows whose date can't be read are left out and listed too.
+- **History.** Entries stay once their date scrolls off the page. An entry that disappears while its date is still within the page's range was cancelled or reworded, so it's removed.
+
+To fix an entry, add an override keyed by the `["YYYY-MM-DD" "text"]` shown in the issue. If the same mistake will recur, change the rules in `src/stmarks/key_dates.clj` instead. Overrides that stop matching any entry (usually because the school reworded it) are listed in the issue and warned about by `bb check`.
+
+Each September, check the class names on the school's [year group pages](https://www.st-marks.ealing.sch.uk/year-groups/) and update `data/classes.edn`.
+
+Scheduled GitHub workflows are paused after 60 days without a commit, which can happen over the summer. GitHub emails a warning first; re-enable the workflow from the Actions tab.
 
 ## Update the holiday dates
 
 1. Edit `data/holidays.edn`. Put the placeholder `:note` on the latest summer holiday until the following year's dates are known.
-2. Add the new term-dates PDF link and the "last updated" date to `static/holidays/index.html`.
+2. Add the new term-dates PDF link and the "Term dates last updated" date to `static/holidays/index.html`.
 3. `bb build`, then push.
 
 Subscribers pick up changes on their app's next refresh.
 
-`bb build` (and `bb check` on its own) refuses to build if the data looks wrong:
+`bb build` (and `bb check`) refuses to build if the holiday data looks wrong:
 
 - an INSET day, occasional day, early finish or single-day holiday on a weekend, or a closure day on a bank holiday
 - a holiday that starts just after, or ends just before, a weekend or bank holiday (so it should be longer)
@@ -30,7 +70,7 @@ Subscribers pick up changes on their app's next refresh.
 - a bank holiday not covered by any holiday or closure
 - an early finish whose next weekday isn't a holiday or closure (early finishes are the last day of term)
 
-Bank holidays are calculated, not looked up, so one-off extra ones (jubilees, coronations) aren't checked. `bb test` runs the tests for the checks.
+Bank holidays are calculated, not looked up, so one-off extra ones (jubilees, coronations) aren't checked. It also refuses malformed key date overrides.
 
 ## Update the lunch menu
 

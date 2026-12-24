@@ -1,110 +1,89 @@
 (ns stmarks.core
   (:require [babashka.fs :as fs]
-            [clojure.edn :as edn]
+            [cheshire.core :as json]
+            [clojure.string :as str]
             [stmarks.checks :as checks]
-            [clojure.string :as str])
-  (:import (java.time LocalDate ZoneOffset ZonedDateTime)
-           (java.time.format DateTimeFormatter)))
+            [stmarks.holidays :as holidays]
+            [stmarks.ical :as ical]
+            [stmarks.key-dates :as kd])
+  (:import (java.time LocalDate ZoneId)))
 
 (def public-dir "public")
 (def static-dir "static")
-(def holidays-file "data/holidays.edn")
-(def feed-path "holidays/st-marks-school-holidays.ics")
-(def calendar-name "St Mark's school holidays")
-(def uid-domain "st-marks-holidays")
+(def holidays-page "holidays/index.html")
+(def classes-placeholder #"(?s)(<script type=\"application/json\" id=\"classes\">).*?(</script>)")
 
-(def summaries
-  {:inset "INSET day (school closed to pupils)"
-   :occasional "Occasional day (school closed to pupils)"
-   :early-finish "Early finish (school closes 1.30pm)"})
+(def holidays-feed {:file "holidays/st-marks-school-holidays.ics" :name "St Mark's school holidays"})
+(def whole-school-feed {:file "holidays/st-marks-whole-school.ics" :name "St Mark's school calendar"})
 
-(def vtimezone
-  ["BEGIN:VTIMEZONE" "TZID:Europe/London"
-   "BEGIN:DAYLIGHT" "TZOFFSETFROM:+0000" "TZOFFSETTO:+0100" "TZNAME:BST"
-   "DTSTART:19700329T010000" "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU" "END:DAYLIGHT"
-   "BEGIN:STANDARD" "TZOFFSETFROM:+0100" "TZOFFSETTO:+0000" "TZNAME:GMT"
-   "DTSTART:19701025T020000" "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU" "END:STANDARD"
-   "END:VTIMEZONE"])
-
-(defn ymd [^LocalDate d]
-  (.format d DateTimeFormatter/BASIC_ISO_DATE))
-
-(defn escape-text [s]
-  (-> s
-      (str/replace "\\" "\\\\")
-      (str/replace ";" "\\;")
-      (str/replace "," "\\,")
-      (str/replace "\n" "\\n")))
-
-(defn fold
-  "RFC 5545 caps content lines at 75 octets; longer lines continue on lines starting with a space."
-  [line]
-  (loop [chars (seq line) current (StringBuilder.) octets 0 out []]
-    (if-let [c (first chars)]
-      (let [n (count (.getBytes (str c) "UTF-8"))]
-        (if (> (+ octets n) 75)
-          (recur chars (StringBuilder. " ") 1 (conj out (str current)))
-          (recur (rest chars) (.append current c) (+ octets n) out)))
-      (conj out (str current)))))
-
-(defn all-day-event [{:keys [kind name date from to note]} stamp]
-  (let [start (LocalDate/parse (or from date))
-        end (.plusDays (LocalDate/parse (or to date)) 1)]
-    (concat ["BEGIN:VEVENT"
-             (str "UID:" (ymd start) "-" (ymd end) "@" uid-domain)
-             (str "DTSTAMP:" stamp)
-             (str "DTSTART;VALUE=DATE:" (ymd start))
-             (str "DTEND;VALUE=DATE:" (ymd end))
-             (str "SUMMARY:" (escape-text (or name (summaries kind))))]
-            (when note [(str "DESCRIPTION:" (escape-text note))])
-            ["TRANSP:TRANSPARENT" "END:VEVENT"])))
-
-(defn early-finish-event [{:keys [date]} stamp]
-  (let [d (ymd (LocalDate/parse date))]
-    ["BEGIN:VEVENT"
-     (str "UID:" d "-early-finish@" uid-domain)
-     (str "DTSTAMP:" stamp)
-     (str "DTSTART;TZID=Europe/London:" d "T133000")
-     (str "DTEND;TZID=Europe/London:" d "T140000")
-     (str "SUMMARY:" (escape-text (summaries :early-finish)))
-     "DESCRIPTION:Last day of term"
-     "END:VEVENT"]))
-
-(defn calendar [entries stamp]
-  (let [lines (concat ["BEGIN:VCALENDAR" "VERSION:2.0" "PRODID:-//st-marks-holidays//EN"
-                       "CALSCALE:GREGORIAN" "METHOD:PUBLISH"
-                       (str "X-WR-CALNAME:" (escape-text calendar-name))
-                       "X-WR-TIMEZONE:Europe/London"
-                       "REFRESH-INTERVAL;VALUE=DURATION:PT12H" "X-PUBLISHED-TTL:PT12H"]
-                      vtimezone
-                      (mapcat #(if (= :early-finish (:kind %))
-                                 (early-finish-event % stamp)
-                                 (all-day-event % stamp))
-                              entries)
-                      ["END:VCALENDAR"])]
-    (str (str/join "\r\n" (mapcat fold lines)) "\r\n")))
-
-(defn now-stamp []
-  (.format (ZonedDateTime/now ZoneOffset/UTC)
-           (DateTimeFormatter/ofPattern "yyyyMMdd'T'HHmmss'Z'")))
-
-(defn read-entries []
-  (edn/read-string (slurp holidays-file)))
+(defn cohort-feed [cohort]
+  {:file (str "holidays/st-marks-started-reception-" cohort ".ics")
+   :name (str "St Mark's school calendar (started Reception " cohort ")")})
 
 (defn check!
-  "Prints any problems with the holiday data and exits non-zero if there are some."
-  [entries]
-  (when-let [problems (seq (checks/problems entries))]
+  "Prints any problems with the data and exits non-zero if there are some.
+  Overrides that no longer match an entry only warn: they mustn't block a deploy."
+  [holiday-entries overrides key-date-entries]
+  (let [problems (concat (map #(str holidays/holidays-file ": " %) (checks/problems holiday-entries))
+                         (map #(str kd/overrides-file ": " %) (kd/override-problems overrides)))]
     (binding [*out* *err*]
-      (println (str holidays-file " has " (count problems) " problem(s):"))
-      (doseq [p problems] (println " -" p)))
-    (System/exit 1)))
+      (doseq [k (kd/orphaned-overrides overrides key-date-entries)]
+        (println "warning:" kd/overrides-file (pr-str k) "doesn't match any key date"))
+      (when (seq problems)
+        (println (count problems) "problem(s) with the data:")
+        (doseq [p problems] (println " -" p))
+        (System/exit 1)))))
+
+(defn- today [] (LocalDate/now (ZoneId/of "Europe/London")))
+
+(defn cohorts
+  "Every cohort at school (Nursery to Year 6) in any academic year the data covers, or this one."
+  [holiday-entries]
+  (let [years (map kd/academic-year
+                   (cons (today) (mapcat holidays/entry-range holiday-entries)))]
+    (range (- (apply min years) 6) (+ (apply max years) 2))))
+
+(defn class-list [classes cohorts]
+  {:cohorts cohorts
+   :yearGroups (for [yg kd/year-groups]
+                 {:label (kd/year-group-labels yg)
+                  :index (kd/year-index yg)
+                  :classes (get classes yg [])})})
+
+(defn- write! [path content]
+  (let [out (fs/path public-dir path)]
+    (fs/create-dirs (fs/parent out))
+    (spit (fs/file out) content)))
+
+(defn inject-classes [html class-json]
+  (when-not (re-find classes-placeholder html)
+    (throw (ex-info (str holidays-page " is missing its classes script tag") {})))
+  (str/replace html classes-placeholder
+               (fn [[_ open close]] (str open (str/replace class-json "</" "<\\/") close))))
 
 (defn -main [& _]
-  (let [entries (read-entries)
-        out (fs/path public-dir feed-path)]
-    (check! entries)
+  (let [holiday-entries (holidays/read-entries)
+        overrides (kd/read-overrides)
+        {key-date-entries :entries} (kd/read-data)
+        _ (check! holiday-entries overrides key-date-entries)
+        ctx (kd/context (kd/read-classes) holiday-entries)
+        key-dates (->> key-date-entries
+                       (map #(kd/resolve-entry ctx overrides %))
+                       (remove :skip))
+        holiday-events (map holidays/->event holiday-entries)
+        stamp (ical/now-stamp)
+        cohorts (cohorts holiday-entries)
+        page (inject-classes (slurp (fs/file static-dir holidays-page))
+                             (json/generate-string (class-list (kd/read-classes) cohorts)))
+        feeds (concat [[holidays-feed holiday-events]
+                       [whole-school-feed (concat holiday-events
+                                                  (map kd/->event (filter #(= :all (:audience %)) key-dates)))]]
+                      (for [c cohorts]
+                        [(cohort-feed c) (concat holiday-events
+                                                 (map kd/->event (filter #(kd/for-cohort? % c) key-dates)))]))]
     (fs/delete-tree public-dir)
     (fs/copy-tree static-dir public-dir)
-    (spit (fs/file out) (calendar entries (now-stamp)))
-    (println "wrote" (str out))))
+    (doseq [[{:keys [file name]} events] feeds]
+      (write! file (ical/calendar name events stamp)))
+    (write! holidays-page page)
+    (println "wrote" (count feeds) "feeds with" (count key-dates) "key dates")))

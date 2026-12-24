@@ -1,0 +1,10 @@
+;; Corrections for individual key dates, keyed by ["YYYY-MM-DD" "text exactly as on the page"]
+;; (the key is printed in the GitHub issue for each entry that needs checking).
+;;
+;;   :audience  :all, or a set of year groups: #{:nursery :reception :year-1 ... :year-6}
+;;   :skip      true to leave the entry out of every feed
+;;   :text      replacement event title
+;;   :date :to  corrected dates, "YYYY-MM-DD" (:to for a multi-day event)
+;;
+;; e.g. {["2026-11-27" "PSA Year 5 Cake Sale after school"] {:audience :all}}
+{}
