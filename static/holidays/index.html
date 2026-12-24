@@ -124,12 +124,21 @@ button:hover{border-color:var(--ink)}
 
   <p class="disclaimer"><span class="updated">Term dates last updated on 23 December 2026. Key dates are checked every day.</span>This site is not affiliated with St Mark's Primary School and may be out of date. Calendar apps check for changes every few hours, so updates can take up to a day to appear. The dates are taken from the term dates published by the school for <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2025/09/TERM-DATES-FOR-2026-2027-Final.pdf" target="_blank" rel="noopener">2026–27</a> and <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2026/09/TERM-DATES-FOR-2027-2028.pdf" target="_blank" rel="noopener">2027–28</a>, and the school's <a href="https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/" target="_blank" rel="noopener">key dates</a>. Always check there for the definitive version.</p>
 </div>
-<script type="application/json" id="classes">{"cohorts":[],"yearGroups":[]}</script>
+<script type="application/json" id="page-data">{"cohorts":[],"yearGroups":[],"classNames":[],"summerStarts":[]}</script>
 <script>
 (function(){
-  var data = JSON.parse(document.getElementById("classes").textContent);
+  var data = JSON.parse(document.getElementById("page-data").textContent);
   var now = new Date();
-  var academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+  var today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  var summerStart = data.summerStarts.filter(function(d){ return d.slice(0, 4) === String(now.getFullYear()); })[0]
+                    || now.getFullYear() + "-08-01";
+  var summer = now.getMonth() < 8 && today >= summerStart;
+  // In the summer holidays, ask about the coming school year: that's how parents think of it then.
+  var academicYear = now.getMonth() >= 8 || summer ? now.getFullYear() : now.getFullYear() - 1;
+  var question = summer ? "Which year are they going into in September?" : "Which year are they in?";
+  var classNames = data.classNames.filter(function(c){ return c.from <= academicYear; }).pop()
+                   || data.classNames[0] || {byIndex: {}};
   var children = document.getElementById("children");
 
   var feeds = {
@@ -139,12 +148,12 @@ button:hover{border-color:var(--ink)}
   var groups = [];
   data.yearGroups.forEach(function(yg){
     var cohort = academicYear - yg.index;
-    if (data.cohorts.indexOf(cohort) < 0 || !yg.classes.length) return;
+    if (data.cohorts.indexOf(cohort) < 0) return;
     feeds["cohort-" + cohort] = {
       cohort: cohort,
       file: "st-marks-key-dates-started-reception-" + cohort + ".ics",
       name: "St Mark's key dates (started Reception " + cohort + ")"};
-    groups.push({label: yg.label, cohort: cohort, classes: yg.classes});
+    groups.push({label: yg.label, cohort: cohort, classes: classNames.byIndex[String(yg.index)] || []});
   });
 
   function setFeed(block, feed){
@@ -174,7 +183,7 @@ button:hover{border-color:var(--ink)}
     groups.forEach(function(g){
       var opt = document.createElement("option");
       opt.value = "cohort-" + g.cohort;
-      opt.textContent = g.label + " (" + g.classes.join(" and ") + ")";
+      opt.textContent = g.classes.length ? g.label + " (" + g.classes.join(" and ") + ")" : g.label;
       select.appendChild(opt);
     });
   }
@@ -194,6 +203,7 @@ button:hover{border-color:var(--ink)}
   }
 
   function wireChild(block){
+    block.querySelector(".pick b").textContent = question;
     fillYears(block.querySelector(".feed-select"));
     block.querySelector(".feed-select").addEventListener("change", updateChildren);
     var remove = block.querySelector(".remove");

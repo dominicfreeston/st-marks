@@ -131,6 +131,22 @@
     (is (seq (kd/override-problems {k {:audience #{:year-7}}})))
     (is (seq (kd/override-problems {k {:colour "red"}})))))
 
+(deftest class-names-apply-per-school-year
+  (let [classes {2026 {:year-5 ["Palmer" "Rigby"]}
+                 2027 {:year-4 ["Palmer"] :year-5 ["Attenborough"]}}
+        ctx (kd/context classes [])
+        classify #(kd/classify ctx {:date %1 :text %2})]
+    (is (= #{:year-5} (:audience (classify "2026-11-12" "Palmer Class Assembly"))))
+    (is (= #{:year-4} (:audience (classify "2027-11-12" "Palmer Class Assembly")))
+        "a later entry replaces the names from its school year on")
+    (is (= #{:year-5} (:audience (classify "2025-11-12" "Rigby Class Assembly")))
+        "years before the first entry use the first entry")
+    (is (seq (:uncertain (classify "2027-11-12" "Rigby Class Assembly"))) "names dropped later are unknown"))
+  (is (empty? (kd/classes-problems (kd/read-classes))))
+  (is (seq (kd/classes-problems {:year-5 ["Palmer"]})))
+  (is (seq (kd/classes-problems {2026 {:year-7 ["Palmer"]}})))
+  (is (seq (kd/classes-problems {}))))
+
 (deftest cohorts-move-up-each-september
   (let [palmer-trip {:audience #{:year-5} :date "2026-11-03"}
         next-year {:audience #{:year-5} :date "2027-11-03"}]

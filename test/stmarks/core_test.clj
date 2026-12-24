@@ -12,6 +12,11 @@
     (is (= 2029 (last (core/cohorts [{:kind :inset :date "2028-09-04"}])))
         "up to Nursery in the latest year the data covers")))
 
+(deftest page-data-for-the-landing-page
+  (let [{:keys [summerStarts classNames]} (core/page-data (kd/read-classes) (holidays/read-entries) [2021])]
+    (is (= ["2027-07-21" "2028-07-22"] summerStarts) "the day after each summer term's last day")
+    (is (= ["Palmer" "Rigby"] (get-in (first classNames) [:byIndex "5"])))))
+
 (deftest early-finishes-are-key-dates-not-holidays
   (let [entries (holidays/read-entries)
         key-dates [{:key ["2026-11-26" "Parents' evening"] :date "2026-11-26" :text "Parents' evening" :audience :all}

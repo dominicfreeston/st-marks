@@ -11,7 +11,7 @@
 (def public-dir "public")
 (def static-dir "static")
 (def holidays-page "holidays/index.html")
-(def classes-placeholder #"(?s)(<script type=\"application/json\" id=\"classes\">).*?(</script>)")
+(def page-data-placeholder #"(?s)(<script type=\"application/json\" id=\"page-data\">).*?(</script>)")
 
 (def holidays-feed {:file "holidays/st-marks-school-holidays.ics" :name "St Mark's school holidays"})
 (def key-dates-feed {:file "holidays/st-marks-key-dates.ics" :name "St Mark's key dates"})
@@ -29,9 +29,10 @@
 (defn check!
   "Prints any problems with the data and exits non-zero if there are some.
   Overrides that no longer match an entry only warn: they mustn't block a deploy."
-  [holiday-entries overrides key-date-entries]
+  [holiday-entries overrides key-date-entries classes-by-year]
   (let [problems (concat (map #(str holidays/holidays-file ": " %) (checks/problems holiday-entries))
-                         (map #(str kd/overrides-file ": " %) (kd/override-problems overrides)))]
+                         (map #(str kd/overrides-file ": " %) (kd/override-problems overrides))
+                         (kd/classes-problems classes-by-year))]
     (binding [*out* *err*]
       (doseq [k (kd/orphaned-overrides overrides key-date-entries)]
         (println "warning:" kd/overrides-file (pr-str k) "doesn't match any key date"))
@@ -50,23 +51,30 @@
                    (cons (today) (mapcat holidays/entry-range holiday-entries)))]
     (range first-cohort (+ (apply max years) 2))))
 
-(defn class-list [classes cohorts]
+(defn page-data
+  "What the landing page's script needs to map a child's year to a cohort feed."
+  [classes-by-year holiday-entries cohorts]
   {:cohorts cohorts
-   :yearGroups (for [yg kd/year-groups]
-                 {:label (kd/year-group-labels yg)
-                  :index (kd/year-index yg)
-                  :classes (get classes yg [])})})
+   :yearGroups (for [yg kd/year-groups] {:label (kd/year-group-labels yg) :index (kd/year-index yg)})
+   :classNames (for [[from classes] (sort classes-by-year)]
+                 {:from from
+                  :byIndex (into {} (map (fn [[yg names]] [(str (kd/year-index yg)) names])) classes)})
+   ;; From the day after the summer term ends, parents think in terms of the coming school year.
+   :summerStarts (for [{:keys [kind date]} holiday-entries
+                       :let [d (when (= :early-finish kind) (LocalDate/parse date))]
+                       :when (and d (= 7 (.getMonthValue d)))]
+                   (str (.plusDays d 1)))})
 
 (defn- write! [path content]
   (let [out (fs/path public-dir path)]
     (fs/create-dirs (fs/parent out))
     (spit (fs/file out) content)))
 
-(defn inject-classes [html class-json]
-  (when-not (re-find classes-placeholder html)
-    (throw (ex-info (str holidays-page " is missing its classes script tag") {})))
-  (str/replace html classes-placeholder
-               (fn [[_ open close]] (str open (str/replace class-json "</" "<\\/") close))))
+(defn inject-page-data [html data-json]
+  (when-not (re-find page-data-placeholder html)
+    (throw (ex-info (str holidays-page " is missing its page-data script tag") {})))
+  (str/replace html page-data-placeholder
+               (fn [[_ open close]] (str open (str/replace data-json "</" "<\\/") close))))
 
 (defn feeds
   "Pairs of [feed events]. No event is in more than one feed. Early finishes come from
@@ -83,15 +91,16 @@
   (let [holiday-entries (holidays/read-entries)
         overrides (kd/read-overrides)
         {key-date-entries :entries} (kd/read-data)
-        _ (check! holiday-entries overrides key-date-entries)
-        ctx (kd/context (kd/read-classes) holiday-entries)
+        classes-by-year (kd/read-classes)
+        _ (check! holiday-entries overrides key-date-entries classes-by-year)
+        ctx (kd/context classes-by-year holiday-entries)
         key-dates (->> key-date-entries
                        (map #(kd/resolve-entry ctx overrides %))
                        (remove :skip))
         stamp (ical/now-stamp)
         cohorts (cohorts holiday-entries)
-        page (inject-classes (slurp (fs/file static-dir holidays-page))
-                             (json/generate-string (class-list (kd/read-classes) cohorts)))
+        page (inject-page-data (slurp (fs/file static-dir holidays-page))
+                               (json/generate-string (page-data classes-by-year holiday-entries cohorts)))
         all-feeds (feeds holiday-entries key-dates cohorts)]
     (fs/delete-tree public-dir)
     (fs/copy-tree static-dir public-dir)

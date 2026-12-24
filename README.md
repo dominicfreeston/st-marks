@@ -7,11 +7,11 @@ Two small sites for parents at St Mark's Primary School, Ealing, built with [bab
 
 ## Layout
 
-- `static/holidays/`, `static/lunch/`: each site's files, copied into `public/`. `static/holidays/_headers` serves `.ics` as `text/calendar`; the build fills the `classes` script tag in `static/holidays/index.html`.
+- `static/holidays/`, `static/lunch/`: each site's files, copied into `public/`. `static/holidays/_headers` serves `.ics` as `text/calendar`; the build fills the `page-data` script tag in `static/holidays/index.html`.
 - `data/holidays.edn`: the term dates. Holidays run from the Saturday after the last day of term to the day before pupils (or staff) return. Its `:early-finish` entries (last days of term) go in the key dates calendar, not the holidays one.
 - `data/key-dates.edn`: entries scraped from the school's [key dates page](https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/). Written by `bb scrape`; don't edit it.
 - `data/key-date-overrides.edn`: hand corrections to individual key dates (format at the top of the file).
-- `data/classes.edn`: class names by year group.
+- `data/classes.edn`: class names by year group, keyed by school year. Each entry applies until a later one.
 - `certs/`: the intermediate certificate that issued the school's site certificate. The server sends a stale one instead, so `bb scrape` trusts this alongside the default roots. If the school renews under a different intermediate and doesn't fix its chain, the scrape fails; download the new one from the "CA Issuers" URL in the site's certificate.
 - `src/stmarks/`: `core.clj` builds everything, `checks.clj` checks the holiday data, `key_dates.clj` parses and classifies key dates, `scrape.clj` fetches them.
 
@@ -34,7 +34,7 @@ All in `public/holidays/`:
 | `st-marks-key-dates.ics` | key dates for the whole school, including every early closure |
 | `st-marks-key-dates-started-reception-YYYY.ics` | key dates for the year group that started Reception in September YYYY (both classes) |
 
-The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Year 5" into the right cohort for the current school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
+The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Year 5" into the right cohort for the current school year. From the day after the summer term ends until 1 September, it asks which year the child is going into instead, and maps that to the coming school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
 
 Feeds are built for every cohort from `first-cohort` (2020) in `src/stmarks/core.clj` onwards, so a subscribed feed never disappears, even after its children leave or old years are removed from `data/holidays.edn`.
 
@@ -45,14 +45,14 @@ A GitHub Actions workflow (`.github/workflows/refresh-key-dates.yml`) runs `bb s
 How entries are handled:
 
 - **Years.** The page shows no years, so each date gets the year that puts it nearest the day it was scraped.
-- **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, covering Reception to Year 6, or naming no year group at all, are for everyone.
+- **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` (for the school year of the entry) decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, covering Reception to Year 6, or naming no year group at all, are for everyone.
 - **Duplicates.** Training days, first and last days of term are skipped when `data/holidays.edn` already has them. If it doesn't, they're published for everyone and flagged.
 - **Flagged.** An unknown "X Class", a year and class that don't match, or a weekend date is still published, and listed in the issue. Rows whose date can't be read are left out and listed too.
 - **History.** Entries stay once their date scrolls off the page. An entry that disappears while its date is still within the page's range was cancelled or reworded, so it's removed.
 
 To fix an entry, add an override keyed by the `["YYYY-MM-DD" "text"]` shown in the issue. If the same mistake will recur, change the rules in `src/stmarks/key_dates.clj` instead. Overrides that stop matching any entry (usually because the school reworded it) are listed in the issue and warned about by `bb check`.
 
-Each September, check the class names on the school's [year group pages](https://www.st-marks.ealing.sch.uk/year-groups/) and update `data/classes.edn`.
+Each September, check the class names on the school's [year group pages](https://www.st-marks.ealing.sch.uk/year-groups/). If any have changed, add an entry for the new school year to `data/classes.edn` rather than editing the old one, so past entries keep their year groups.
 
 Scheduled GitHub workflows are paused after 60 days without a commit, which can happen over the summer. GitHub emails a warning first; re-enable the workflow from the Actions tab.
 

@@ -31,6 +31,11 @@
 (defn read-classes []
   (edn/read-string (slurp classes-file)))
 
+(defn academic-year
+  "The year the school year containing d started (school years start on 1 September)."
+  [^LocalDate d]
+  (if (>= (.getMonthValue d) 9) (.getYear d) (dec (.getYear d))))
+
 ;; Page parsing
 ;;;;;;;;;;;;;;;
 
@@ -165,12 +170,36 @@
                    (str/join "[\\s-]?" (filter #(Character/isLetter ^char %) class-name))
                    "\\b")))
 
-(defn context
-  "Everything classify needs, built once from the class list and the holiday entries."
-  [classes holiday-entries]
+(defn classes-for
+  "The class names in force in a school year: the latest entry in classes.edn from that
+  year or before (or the earliest, for years before the first entry)."
+  [classes-by-year school-year]
+  (let [years (sort (keys classes-by-year))]
+    (get classes-by-year (or (last (filter #(<= % school-year) years)) (first years)))))
+
+(defn classes-problems [classes-by-year]
+  (cond
+    (not (and (map? classes-by-year) (seq classes-by-year)))
+    [(str classes-file " must be a map of school years (e.g. 2026) to class names by year group")]
+    :else
+    (for [[y m] classes-by-year
+          :let [msg (cond
+                      (not (int? y)) "the key must be the year the school year starts, e.g. 2026"
+                      (not (map? m)) "must be a map of year groups to class names"
+                      (seq (remove (set year-groups) (keys m))) (str "year groups must be from " year-groups)
+                      (not (every? #(and (vector? %) (every? string? %)) (vals m))) "class names must be vectors of strings")]
+          :when msg]
+      (str classes-file " " (pr-str y) ": " msg))))
+
+(defn- class-matchers [classes]
   {:classes (for [[year-group names] classes, n names]
               {:year-group year-group :name n :pattern (class-pattern n)})
-   :known-classes (set (for [[_ names] classes, n names] (normalise-name n)))
+   :known-classes (set (for [[_ names] classes, n names] (normalise-name n)))})
+
+(defn context
+  "Everything classify needs, built once from classes.edn and the holiday entries."
+  [classes-by-year holiday-entries]
+  {:classes-by-year (into {} (map (fn [[y m]] [y (class-matchers m)])) classes-by-year)
    :closures (holidays/closure-dates holiday-entries)
    :early-finishes (holidays/dates-of-kind holiday-entries :early-finish)})
 
@@ -200,8 +229,9 @@
 
 (defn classify
   "Returns {:audience :all | #{year-group ...}, :uncertain [reasons]} or {:skip reason}."
-  [{:keys [classes known-classes] :as ctx} {:keys [date text]}]
+  [{:keys [classes-by-year] :as ctx} {:keys [date text]}]
   (let [date (if (string? date) (LocalDate/parse date) date)
+        {:keys [classes known-classes]} (classes-for classes-by-year (academic-year date))
         dup (duplicate-check ctx date text)]
     (if (= :duplicate dup)
       {:skip "already in the holiday dates"}
@@ -229,7 +259,8 @@
             all? (or (re-find whole-school text) (empty? years) (every? years (range 0 7)))
             uncertain (remove nil? (concat [(when (string? dup) dup) weekend conflict]
                                            (for [n unknown]
-                                             (str "mentions \"" n " Class\", which isn't in " classes-file))))]
+                                             (str "mentions \"" n " Class\", which isn't in " classes-file
+                                                  (format " for %d–%02d" (academic-year date) (mod (inc (academic-year date)) 100))))))]
         {:audience (if all? :all (into (sorted-set-by #(compare (year-index %1) (year-index %2)))
                                        (map index->year-group) years))
          :uncertain (vec uncertain)}))))
@@ -277,9 +308,6 @@
 
 ;; Feeds
 ;;;;;;;;
-
-(defn academic-year [^LocalDate d]
-  (if (>= (.getMonthValue d) 9) (.getYear d) (dec (.getYear d))))
 
 (defn for-cohort?
   "Cohorts are named by the year they started Reception, so their year group changes each September."

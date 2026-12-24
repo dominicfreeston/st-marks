@@ -7,7 +7,7 @@
          :requires ([stmarks.core :as core]
                     [stmarks.holidays :as holidays]
                     [stmarks.key-dates :as kd])
-         :task (do (core/check! (holidays/read-entries) (kd/read-overrides) (:entries (kd/read-data)))
+         :task (do (core/check! (holidays/read-entries) (kd/read-overrides) (:entries (kd/read-data)) (kd/read-classes))
                    (println "data looks fine"))}
   scrape {:doc "Fetches the school's key dates page into data/key-dates.edn. --report FILE writes an issue body for anything that needs checking"
           :requires ([stmarks.scrape])
