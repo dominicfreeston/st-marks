@@ -7,7 +7,7 @@
          :requires ([stmarks.core :as core])
          :task (do (core/check! (core/read-entries))
                    (println "data/holidays.edn looks fine"))}
-  build {:doc "Checks the data, then builds the site and calendar feed into the public folder"
+  build {:doc "Checks the data, then builds both sites into public/holidays and public/lunch"
          :requires ([stmarks.core])
          :task (stmarks.core/-main)}
   test {:doc "Runs the tests"

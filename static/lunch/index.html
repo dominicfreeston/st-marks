@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's for lunch? St Mark's Primary</title>
+<meta name="description" content="Today's school lunch menu at St Mark's Primary School, Ealing.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Lunch">
+<meta name="theme-color" content="#237A4B">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
+<style>
+:root{
+  --bg:#EEF3F0; --card:#FFFFFF; --ink:#15302A; --muted:#55706A; --line:#D3DFDA;
+  --veg:#237A4B; --vegbg:#E2F3E9; --main:#2A5DA8; --mainbg:#E4ECF8; --sweet:#8A5A00; --sweetbg:#FCEFC7;
+  --font: ui-rounded,"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1C19; --card:#172925; --ink:#E9F2EE; --muted:#9DB5AE; --line:#294039;
+    --veg:#6FD09A; --vegbg:#1B3A2D; --main:#8DB5F0; --mainbg:#1B2D48; --sweet:#F2C86B; --sweetbg:#3B2F12;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.45;min-height:100vh}
+.wrap{max-width:46rem;margin:0 auto;padding:1.25rem 1rem 3rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}
+.school{font-size:.95rem;color:var(--muted);margin:0}
+h1{margin:0;font-size:clamp(2.1rem,8vw,3.4rem);line-height:1.05;letter-spacing:-.02em}
+.dateline{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.35rem 0 1.25rem;font-size:1.15rem;color:var(--muted)}
+.chip{background:var(--ink);color:var(--bg);font-size:.85rem;font-weight:700;padding:.15rem .65rem;border-radius:99px}
+.nav{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.5rem}
+button,input[type=date]{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.7rem;padding:.55rem .9rem;min-height:2.75rem}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.tray{display:grid;gap:1rem;grid-template-columns:1fr 1fr}
+@media (max-width:34rem){.tray{grid-template-columns:1fr}}
+.dish{background:var(--card);border:2px solid var(--line);border-radius:1.1rem;padding:1.1rem 1.15rem 1.25rem;border-top-width:8px}
+.dish.veg{border-top-color:var(--veg)}
+.dish.main{border-top-color:var(--main)}
+.tag{display:inline-block;font-size:.9rem;font-weight:700;padding:.1rem .6rem;border-radius:99px;margin-bottom:.6rem}
+.veg .tag{background:var(--vegbg);color:var(--veg)}
+.main .tag{background:var(--mainbg);color:var(--main)}
+.dish h2{margin:0 0 .4rem;font-size:1.35rem;line-height:1.25}
+.dish p{margin:0;color:var(--muted)}
+.extras{display:grid;gap:1rem;grid-template-columns:1fr 1fr;margin-top:1rem}
+@media (max-width:34rem){.extras{grid-template-columns:1fr}}
+.extra{background:var(--card);border:2px solid var(--line);border-radius:1.1rem;padding:.9rem 1.15rem}
+.extra.sweet{background:var(--sweetbg);border-color:transparent}
+.extra b{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.15rem}
+.extra.sweet b{color:var(--sweet)}
+.extra span{font-size:1.1rem;font-weight:600}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:1.1rem;padding:1.75rem 1.25rem;text-align:center}
+.empty h2{margin:0 0 .4rem;font-size:1.5rem}
+.empty p{margin:0 0 1rem;color:var(--muted)}
+.disclaimer{margin:2rem 0 0;font-size:.8rem;color:var(--muted);line-height:1.4}
+.disclaimer .updated{display:block;margin-bottom:.35rem}
+.disclaimer a{color:var(--main)}
+noscript{display:block;padding:1rem}
+@media print{.nav{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><p class="school" id="school"></p></header>
+  <div aria-live="polite">
+    <h1 id="day">What's for lunch?</h1>
+    <div class="dateline"><span id="date"></span><span class="chip" id="chip" hidden>Today</span></div>
+  </div>
+  <div class="nav">
+    <button id="prev" type="button" aria-label="Previous school day">‹ Previous day</button>
+    <button id="today" type="button">Today</button>
+    <button id="next" type="button" aria-label="Next school day">Next day ›</button>
+    <label><span class="sr" style="position:absolute;left:-9999px">Pick a date</span><input id="pick" type="date"></label>
+  </div>
+  <main id="out" aria-live="polite"></main>
+  <p class="disclaimer"><span class="updated">Data last updated on 2 November 2026.</span>This site is not affiliated with St Mark's Primary School and may be out of date. The data shown here is taken from the menu published on the <a href="https://www.st-marks.ealing.sch.uk/parents/school-lunch/" target="_blank" rel="noopener">school lunch page</a> covering <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2026/11/ST-MARKS-Autumn-Winter-Menu-V2.pptx" target="_blank" rel="noopener">2nd November 2026 to 26th March 2027</a>. Always check there for the definitive version.</p>
+  <noscript>This page needs JavaScript to show the menu.</noscript>
+</div>
+
+<!-- MENU DATA: to update the menu, replace everything between the script tags with the new JSON. -->
+<script type="application/json" id="menu-data">
+{
+  "school": "St Mark's Primary School, Ealing",
+  "validFrom": "2026-11-02",
+  "validTo": "2027-03-26",
+  "weeks": [
+    {
+      "week": 1,
+      "weeksCommencing": [
+        "2026-11-02",
+        "2026-11-23",
+        "2026-12-14",
+        "2027-01-04",
+        "2027-01-25",
+        "2027-03-08"
+      ],
+      "days": {
+        "monday": {
+          "option1": {
+            "name": "Chef’s Special Pasta Bolognese"
+          },
+          "option2": {
+            "name": "Three-Bean Chilli & Rice"
+          },
+          "sides": "Sweetcorn & White Cabbage",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "tuesday": {
+          "option1": {
+            "name": "Fragrant Veggie Curry with Coriander Rice"
+          },
+          "option2": {
+            "name": "Chicken & Sweet Potato Curry with Coriander Rice"
+          },
+          "sides": "Aromatic Potatoes (Saag Aloo) & Cumin Roast Cauliflower",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "wednesday": {
+          "option1": {
+            "name": "Quorn Meatballs in Tomato Sauce with Penne Pasta"
+          },
+          "option2": {
+            "name": "Chicken & Veggie Pie with Roast Potatoes & Gravy"
+          },
+          "sides": "Carrots & Roasted Courgettes",
+          "dessert": "Strawberry Jelly & Peaches"
+        },
+        "thursday": {
+          "option1": {
+            "name": "Chickpea & Vegetable Tagine with Lemon Couscous"
+          },
+          "option2": {
+            "name": "Singapore Vegetable Noodles"
+          },
+          "sides": "Sweetcorn & Mediterranean Veggies",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "friday": {
+          "option1": {
+            "name": "Piri Piri Chicken or Margherita Pizza with Chips"
+          },
+          "option2": {
+            "name": "Salmon or White Fish Fingers with Chips & Ketchup"
+          },
+          "sides": "Peas & Baked Beans",
+          "dessert": "Chocolate & Beetroot Brownie"
+        }
+      }
+    },
+    {
+      "week": 2,
+      "weeksCommencing": [
+        "2026-11-09",
+        "2026-11-30",
+        "2027-01-11",
+        "2027-02-01",
+        "2027-02-22",
+        "2027-03-15"
+      ],
+      "days": {
+        "monday": {
+          "option1": {
+            "name": "Plant Power Curry with Rice"
+          },
+          "option2": {
+            "name": "Yaki Noodles"
+          },
+          "sides": "Sweetcorn & Roasted Courgette",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "tuesday": {
+          "option1": {
+            "name": "Creamy Macaroni Cheese & Homemade Garlic Bread"
+          },
+          "option2": {
+            "name": "Lamb Spaghetti Bolognese & Homemade Garlic Bread"
+          },
+          "sides": "Carrots & Herby Green Beans",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "wednesday": {
+          "option1": {
+            "name": "Root Veg & Sage Wellington, Potatoes & Carrots"
+          },
+          "option2": {
+            "name": "Roast Chicken Fillet or Thigh with Roast Potatoes & Gravy"
+          },
+          "sides": "Peas & Roast Parsnip",
+          "dessert": "Orange Jelly & Mandarins"
+        },
+        "thursday": {
+          "option1": {
+            "name": "Spanish Chickpea Stew with Rice"
+          },
+          "option2": {
+            "name": "Tarka Dhal with Fragrant Rice"
+          },
+          "sides": "Mexican Sweetcorn & Roasted Butternut Squash",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "friday": {
+          "option1": {
+            "name": "Cajun Quorn Burger with Chips & Ketchup"
+          },
+          "option2": {
+            "name": "Grilled Chicken Katsu Burger with Chips & Ketchup"
+          },
+          "sides": "Baked Beans & Peas",
+          "dessert": "Marble Cake"
+        }
+      }
+    },
+    {
+      "week": 3,
+      "weeksCommencing": [
+        "2026-11-16",
+        "2026-12-07",
+        "2027-01-18",
+        "2027-02-08",
+        "2027-03-01",
+        "2027-03-22"
+      ],
+      "days": {
+        "monday": {
+          "option1": {
+            "name": "Rainbow Stir Fry with Rice"
+          },
+          "option2": {
+            "name": "Cheese, Tomato & Basil Pasta Bake"
+          },
+          "sides": "Sweetcorn & Soy Wilted Greens",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "tuesday": {
+          "option1": {
+            "name": "Sweet Potato, Pepper & Coconut Curry with Rice"
+          },
+          "option2": {
+            "name": "Chicken Keema Curry with Rice"
+          },
+          "sides": "Aromatic Potatoes & Broccoli",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "wednesday": {
+          "option1": {
+            "name": "Shepherdess Pie & Gravy"
+          },
+          "option2": {
+            "name": "Cheesy Shepherd’s Pie & Gravy"
+          },
+          "sides": "Roasted Root Veggies & Vegetable Medley",
+          "dessert": "Strawberry Jelly & Peaches"
+        },
+        "thursday": {
+          "option1": {
+            "name": "Cheese & Onion Quiche with Mixed Salad"
+          },
+          "option2": {
+            "name": "Tomato, Lentil & Bean Pasta"
+          },
+          "sides": "Green Beans & Roasted Mediterranean Veggies",
+          "dessert": "Fresh Fruit Salad & Organic Yoghurt"
+        },
+        "friday": {
+          "option1": {
+            "name": "BBQ Chicken or Sweetcorn Pizza with Chips"
+          },
+          "option2": {
+            "name": "Fish Fingers with Chips & Ketchup"
+          },
+          "sides": "Peas & Baked Beans",
+          "dessert": "Oat & Raisin Cookie"
+        }
+      }
+    }
+  ]
+}
+</script>
+
+<script>
+(function(){
+  var menu = JSON.parse(document.getElementById('menu-data').textContent);
+  var NAMES = ['monday','tuesday','wednesday','thursday','friday'];
+  var $ = function(id){return document.getElementById(id)};
+  function pad(n){return (n<10?'0':'')+n}
+  function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+  function isWeekend(d){var w=d.getDay();return w===0||w===6}
+  function monday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+  function midnight(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+  function lookup(d){
+    if(isWeekend(d)) return {kind:'weekend'};
+    var s=iso(d);
+    if(s<menu.validFrom||s>menu.validTo) return {kind:'range'};
+    var m=iso(monday(d));
+    for(var i=0;i<menu.weeks.length;i++){
+      if(menu.weeks[i].weeksCommencing.indexOf(m)>-1)
+        return {kind:'ok',day:menu.weeks[i].days[NAMES[d.getDay()-1]]};
+    }
+    return {kind:'none'};
+  }
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+  function dish(cls,label,item){
+    var c=el('section','dish '+cls);
+    c.appendChild(el('span','tag',label));
+    c.appendChild(el('h2','',item.name));
+    if(item.description) c.appendChild(el('p','',item.description));
+    return c;
+  }
+  function extra(cls,label,text){
+    var c=el('div','extra '+cls);
+    c.appendChild(el('b','',label));
+    c.appendChild(el('span','',text));
+    return c;
+  }
+  function nextMenuDay(from){
+    var d=midnight(from);
+    for(var i=0;i<200;i++){d.setDate(d.getDate()+1);if(lookup(d).kind==='ok')return d}
+    return null;
+  }
+  var cur=midnight(new Date());
+  function step(dir){
+    var d=midnight(cur);
+    do{d.setDate(d.getDate()+dir)}while(isWeekend(d));
+    go(d);
+  }
+  function go(d){cur=midnight(d);render()}
+  function render(){
+    var out=$('out');out.textContent='';
+    var now=midnight(new Date()),isToday=iso(cur)===iso(now);
+    $('day').textContent=cur.toLocaleDateString('en-GB',{weekday:'long'});
+    $('date').textContent=cur.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    $('chip').hidden=!isToday;
+    $('pick').value=iso(cur);
+    var r=lookup(cur);
+    if(r.kind==='ok'){
+      var tray=el('div','tray');
+      tray.appendChild(dish('veg','Option 1',r.day.option1));
+      tray.appendChild(dish('main','Option 2',r.day.option2));
+      out.appendChild(tray);
+      var ex=el('div','extras');
+      ex.appendChild(extra('side','With it',r.day.sides));
+      ex.appendChild(extra('sweet','Pudding',r.day.dessert));
+      out.appendChild(ex);
+    }else{
+      var box=el('div','empty');
+      var msg={weekend:['No school lunch at the weekend','Lunches are served Monday to Friday.'],
+               none:['No school lunch listed','This date is not on the menu. It is probably a holiday or half term.'],
+               range:['Menu not available','The menu on this page covers '+parse(menu.validFrom).toLocaleDateString('en-GB',{day:'numeric',month:'long'})+' to '+parse(menu.validTo).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.']}[r.kind];
+      box.appendChild(el('h2','',msg[0]));box.appendChild(el('p','',msg[1]));
+      var n=nextMenuDay(cur);
+      if(n&&n>cur){
+        var b=el('button','', 'Show next lunch: '+n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}));
+        b.type='button';b.onclick=function(){go(n)};box.appendChild(b);
+      }
+      out.appendChild(box);
+    }
+  }
+  $('school').textContent=menu.school;
+  $('pick').min=menu.validFrom;$('pick').max=menu.validTo;
+  $('prev').onclick=function(){step(-1)};
+  $('next').onclick=function(){step(1)};
+  $('today').onclick=function(){go(new Date())};
+  $('pick').onchange=function(){if(this.value)go(parse(this.value))};
+  render();
+})();
+</script>
+</body>
+</html>

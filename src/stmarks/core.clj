@@ -9,7 +9,7 @@
 (def public-dir "public")
 (def static-dir "static")
 (def holidays-file "data/holidays.edn")
-(def feed-file "st-marks-school-holidays.ics")
+(def feed-path "holidays/st-marks-school-holidays.ics")
 (def calendar-name "St Mark's school holidays")
 (def uid-domain "st-marks-holidays")
 
@@ -102,7 +102,7 @@
 
 (defn -main [& _]
   (let [entries (read-entries)
-        out (fs/path public-dir feed-file)]
+        out (fs/path public-dir feed-path)]
     (check! entries)
     (fs/delete-tree public-dir)
     (fs/copy-tree static-dir public-dir)
