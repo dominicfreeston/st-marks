@@ -1,0 +1,11 @@
+;; Class names by year group, from the school's year group pages
+;; (https://www.st-marks.ealing.sch.uk/year-groups/). Names stay with the year group;
+;; children move to a new class each September.
+{:nursery ["Monet"]
+ :reception ["Kahlo" "McQueen"]
+ :year-1 ["Turing" "Johnson"]
+ :year-2 ["Kelly" "Saka"]
+ :year-3 ["Kanneh-Mason" "Sawhney"]
+ :year-4 ["Mian" "Zephaniah"]
+ :year-5 ["Palmer" "Rigby"]
+ :year-6 ["Harris" "Sharman"]}

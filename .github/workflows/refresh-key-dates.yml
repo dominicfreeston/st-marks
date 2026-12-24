@@ -1,0 +1,50 @@
+name: Refresh key dates
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: refresh-key-dates
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install babashka
+        run: |
+          curl -sLO https://raw.githubusercontent.com/babashka/babashka/master/install
+          chmod +x install
+          ./install --dir .
+
+      - name: Scrape the key dates page
+        run: ./bb scrape --report report.md
+
+      - name: Check and test
+        run: ./bb check && ./bb test
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet data/key-dates.edn; then
+            echo "No changes to the key dates"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/key-dates.edn
+          git commit -m "Update key dates from the school website"
+          git push
+
+      - name: Open an issue for entries to check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s report.md ]; then
+            gh issue create --title "Key dates to check ($(date +%F))" --body-file report.md
+          fi

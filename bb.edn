@@ -3,16 +3,23 @@
  {clean {:doc "Deletes the public folder"
          :requires ([babashka.fs :as fs])
          :task (fs/delete-tree "public")}
-  check {:doc "Checks data/holidays.edn for likely mistakes"
-         :requires ([stmarks.core :as core])
-         :task (do (core/check! (core/read-entries))
-                   (println "data/holidays.edn looks fine"))}
+  check {:doc "Checks the holiday data and key date overrides for likely mistakes"
+         :requires ([stmarks.core :as core]
+                    [stmarks.holidays :as holidays]
+                    [stmarks.key-dates :as kd])
+         :task (do (core/check! (holidays/read-entries) (kd/read-overrides) (:entries (kd/read-data)))
+                   (println "data looks fine"))}
+  scrape {:doc "Fetches the school's key dates page into data/key-dates.edn. --report FILE writes an issue body for anything that needs checking"
+          :requires ([stmarks.scrape])
+          :task (apply stmarks.scrape/-main *command-line-args*)}
   build {:doc "Checks the data, then builds both sites into public/holidays and public/lunch"
          :requires ([stmarks.core])
          :task (stmarks.core/-main)}
   test {:doc "Runs the tests"
         :extra-paths ["test"]
         :requires ([clojure.test :as t]
-                   [stmarks.checks-test])
-        :task (let [{:keys [fail error]} (t/run-tests 'stmarks.checks-test)]
+                   [stmarks.checks-test]
+                   [stmarks.core-test]
+                   [stmarks.key-dates-test])
+        :task (let [{:keys [fail error]} (t/run-tests 'stmarks.checks-test 'stmarks.core-test 'stmarks.key-dates-test)]
                 (System/exit (if (zero? (+ fail error)) 0 1)))}}}

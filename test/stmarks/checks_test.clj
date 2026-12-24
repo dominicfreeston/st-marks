@@ -2,10 +2,10 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [stmarks.checks :as checks]
-            [stmarks.core :as core])
+            [stmarks.holidays :as holidays])
   (:import (java.time LocalDate)))
 
-(def entries (core/read-entries))
+(def entries (holidays/read-entries))
 
 (defn- replace-entry [pred f]
   (mapv #(if (pred %) (f %) %) entries))
