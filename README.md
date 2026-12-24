@@ -91,4 +91,4 @@ Both Netlify sites are linked to this repo and run `build.sh` (set in `netlify.t
 | holidays.freeston.me | `public/holidays` |
 | lunch.freeston.me | `public/lunch` |
 
-Every push deploys both.
+Netlify runs `ignore.sh` (also set in `netlify.toml`) before each build, so a push only deploys the site it affects: lunch.freeston.me when `static/lunch/` or the build tooling changes, the calendars site for anything else. It tells the sites apart by their main domain (`$URL`), so keep "lunch" and "calendars" (or "holidays") in them; any other domain always builds. Each build log shows which rule `ignore.sh` applied.

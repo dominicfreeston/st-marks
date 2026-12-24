@@ -1,2 +1,3 @@
 [build]
   command = "./build.sh"
+  ignore = "./ignore.sh"
