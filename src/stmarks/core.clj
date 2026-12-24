@@ -68,6 +68,17 @@
   (str/replace html classes-placeholder
                (fn [[_ open close]] (str open (str/replace class-json "</" "<\\/") close))))
 
+(defn feeds
+  "Pairs of [feed events]. No event is in more than one feed. Early finishes come from
+  the term dates but go with the key dates, alongside the school's other early closures."
+  [holiday-entries key-dates cohorts]
+  (let [early-finish? #(= :early-finish (:kind %))]
+    (concat [[holidays-feed (map holidays/->event (remove early-finish? holiday-entries))]
+             [key-dates-feed (concat (map holidays/->event (filter early-finish? holiday-entries))
+                                     (map kd/->event (filter #(= :all (:audience %)) key-dates)))]]
+            (for [c cohorts]
+              [(cohort-feed c) (map kd/->event (filter #(kd/for-cohort? % c) key-dates))]))))
+
 (defn -main [& _]
   (let [holiday-entries (holidays/read-entries)
         overrides (kd/read-overrides)
@@ -81,13 +92,10 @@
         cohorts (cohorts holiday-entries)
         page (inject-classes (slurp (fs/file static-dir holidays-page))
                              (json/generate-string (class-list (kd/read-classes) cohorts)))
-        feeds (concat [[holidays-feed (map holidays/->event holiday-entries)]
-                       [key-dates-feed (map kd/->event (filter #(= :all (:audience %)) key-dates))]]
-                      (for [c cohorts]
-                        [(cohort-feed c) (map kd/->event (filter #(kd/for-cohort? % c) key-dates))]))]
+        all-feeds (feeds holiday-entries key-dates cohorts)]
     (fs/delete-tree public-dir)
     (fs/copy-tree static-dir public-dir)
-    (doseq [[{:keys [file name]} events] feeds]
+    (doseq [[{:keys [file name]} events] all-feeds]
       (write! file (ical/calendar name events stamp)))
     (write! holidays-page page)
-    (println "wrote" (count feeds) "feeds with" (count key-dates) "key dates")))
+    (println "wrote" (count all-feeds) "feeds with" (count key-dates) "key dates")))

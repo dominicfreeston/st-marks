@@ -8,7 +8,7 @@ Two small sites for parents at St Mark's Primary School, Ealing, built with [bab
 ## Layout
 
 - `static/holidays/`, `static/lunch/`: each site's files, copied into `public/`. `static/holidays/_headers` serves `.ics` as `text/calendar`; the build fills the `classes` script tag in `static/holidays/index.html`.
-- `data/holidays.edn`: the holiday dates. Holidays run from the Saturday after the last day of term to the day before pupils (or staff) return.
+- `data/holidays.edn`: the term dates. Holidays run from the Saturday after the last day of term to the day before pupils (or staff) return. Its `:early-finish` entries (last days of term) go in the key dates calendar, not the holidays one.
 - `data/key-dates.edn`: entries scraped from the school's [key dates page](https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/). Written by `bb scrape`; don't edit it.
 - `data/key-date-overrides.edn`: hand corrections to individual key dates (format at the top of the file).
 - `data/classes.edn`: class names by year group.
@@ -30,8 +30,8 @@ All in `public/holidays/`:
 
 | File | Contents |
 |---|---|
-| `st-marks-school-holidays.ics` | holidays, closures and early finishes |
-| `st-marks-key-dates.ics` | key dates for the whole school |
+| `st-marks-school-holidays.ics` | holidays and days the school is closed |
+| `st-marks-key-dates.ics` | key dates for the whole school, including every early closure |
 | `st-marks-key-dates-started-reception-YYYY.ics` | key dates for the year group that started Reception in September YYYY (both classes) |
 
 The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Palmer" into the right cohort for the current school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
