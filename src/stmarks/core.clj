@@ -14,11 +14,17 @@
 (def classes-placeholder #"(?s)(<script type=\"application/json\" id=\"classes\">).*?(</script>)")
 
 (def holidays-feed {:file "holidays/st-marks-school-holidays.ics" :name "St Mark's school holidays"})
-(def whole-school-feed {:file "holidays/st-marks-whole-school.ics" :name "St Mark's school calendar"})
+(def key-dates-feed {:file "holidays/st-marks-key-dates.ics" :name "St Mark's key dates"})
 
-(defn cohort-feed [cohort]
-  {:file (str "holidays/st-marks-started-reception-" cohort ".ics")
-   :name (str "St Mark's school calendar (started Reception " cohort ")")})
+(defn cohort-feed
+  "Only that year group's key dates, so a family adds one per child without duplicates."
+  [cohort]
+  {:file (str "holidays/st-marks-key-dates-started-reception-" cohort ".ics")
+   :name (str "St Mark's key dates (started Reception " cohort ")")})
+
+;; Year 6 in 2026-27, the first year published. Subscribers' feeds must never disappear,
+;; so cohorts are only ever added, even after the data for their years is gone.
+(def first-cohort 2020)
 
 (defn check!
   "Prints any problems with the data and exits non-zero if there are some.
@@ -37,11 +43,12 @@
 (defn- today [] (LocalDate/now (ZoneId/of "Europe/London")))
 
 (defn cohorts
-  "Every cohort at school (Nursery to Year 6) in any academic year the data covers, or this one."
+  "Every cohort from first-cohort up to the one in Nursery in the latest academic year
+  the data covers (or this one)."
   [holiday-entries]
   (let [years (map kd/academic-year
                    (cons (today) (mapcat holidays/entry-range holiday-entries)))]
-    (range (- (apply min years) 6) (+ (apply max years) 2))))
+    (range first-cohort (+ (apply max years) 2))))
 
 (defn class-list [classes cohorts]
   {:cohorts cohorts
@@ -70,17 +77,14 @@
         key-dates (->> key-date-entries
                        (map #(kd/resolve-entry ctx overrides %))
                        (remove :skip))
-        holiday-events (map holidays/->event holiday-entries)
         stamp (ical/now-stamp)
         cohorts (cohorts holiday-entries)
         page (inject-classes (slurp (fs/file static-dir holidays-page))
                              (json/generate-string (class-list (kd/read-classes) cohorts)))
-        feeds (concat [[holidays-feed holiday-events]
-                       [whole-school-feed (concat holiday-events
-                                                  (map kd/->event (filter #(= :all (:audience %)) key-dates)))]]
+        feeds (concat [[holidays-feed (map holidays/->event holiday-entries)]
+                       [key-dates-feed (map kd/->event (filter #(= :all (:audience %)) key-dates))]]
                       (for [c cohorts]
-                        [(cohort-feed c) (concat holiday-events
-                                                 (map kd/->event (filter #(kd/for-cohort? % c) key-dates)))]))]
+                        [(cohort-feed c) (map kd/->event (filter #(kd/for-cohort? % c) key-dates))]))]
     (fs/delete-tree public-dir)
     (fs/copy-tree static-dir public-dir)
     (doseq [[{:keys [file name]} events] feeds]

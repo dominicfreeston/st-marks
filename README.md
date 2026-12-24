@@ -2,7 +2,7 @@
 
 Two small sites for parents at St Mark's Primary School, Ealing, built with [babashka](https://babashka.org) and hosted on Netlify:
 
-- [holidays.freeston.me](https://holidays.freeston.me): subscribable `.ics` calendars of holidays, INSET days, occasional days and early finishes, optionally with the school's key dates for a class, with one-click "add to calendar" links.
+- [holidays.freeston.me](https://holidays.freeston.me): subscribable `.ics` calendars of holidays and closures, whole-school key dates, and key dates per year group, with one-click "add to calendar" links.
 - [lunch.freeston.me](https://lunch.freeston.me): what's for lunch on any school day.
 
 ## Layout
@@ -31,10 +31,12 @@ All in `public/holidays/`:
 | File | Contents |
 |---|---|
 | `st-marks-school-holidays.ics` | holidays, closures and early finishes |
-| `st-marks-whole-school.ics` | the above plus key dates for everyone |
-| `st-marks-started-reception-YYYY.ics` | the above plus key dates for the year group that started Reception in September YYYY |
+| `st-marks-key-dates.ics` | key dates for the whole school |
+| `st-marks-key-dates-started-reception-YYYY.ics` | key dates for the year group that started Reception in September YYYY (both classes) |
 
-A cohort's feed follows the children up the school, so parents never resubscribe. The landing page turns "my child is in Palmer" into the right cohort for the current school year. Each cohort feed includes both classes in the year group.
+The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Palmer" into the right cohort for the current school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
+
+Feeds are built for every cohort from `first-cohort` (2020) in `src/stmarks/core.clj` onwards, so a subscribed feed never disappears, even after its children leave or old years are removed from `data/holidays.edn`.
 
 ## Key dates
 
@@ -43,7 +45,7 @@ A GitHub Actions workflow (`.github/workflows/refresh-key-dates.yml`) runs `bb s
 How entries are handled:
 
 - **Years.** The page shows no years, so each date gets the year that puts it nearest the day it was scraped.
-- **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, or no year group at all, are for everyone.
+- **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, covering Reception to Year 6, or naming no year group at all, are for everyone.
 - **Duplicates.** Training days, first and last days of term are skipped when `data/holidays.edn` already has them. If it doesn't, they're published for everyone and flagged.
 - **Flagged.** An unknown "X Class", a year and class that don't match, or a weekend date is still published, and listed in the issue. Rows whose date can't be read are left out and listed too.
 - **History.** Entries stay once their date scrolls off the page. An entry that disappears while its date is still within the page's range was cancelled or reworded, so it's removed.

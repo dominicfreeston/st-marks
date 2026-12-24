@@ -224,7 +224,9 @@
                        (str "mentions " (str/join ", " (map (comp year-group-labels index->year-group) (sort explicit)))
                             " and the " (str/join ", " (map :name found-classes)) " class, which don't match"))
             years (into explicit class-years)
-            all? (or (re-find whole-school text) (empty? years))
+            ;; Reception to Year 6 is every pupil but Nursery. Treating it as whole-school keeps it
+            ;; out of the per-child feeds, where siblings would otherwise see it twice.
+            all? (or (re-find whole-school text) (empty? years) (every? years (range 0 7)))
             uncertain (remove nil? (concat [(when (string? dup) dup) weekend conflict]
                                            (for [n unknown]
                                              (str "mentions \"" n " Class\", which isn't in " classes-file))))]
@@ -282,9 +284,9 @@
 (defn for-cohort?
   "Cohorts are named by the year they started Reception, so their year group changes each September."
   [{:keys [audience date]} cohort]
-  (or (= :all audience)
-      (contains? (set (map year-index audience))
-                 (- (academic-year (LocalDate/parse date)) cohort))))
+  (and (not= :all audience)
+       (contains? (set (map year-index audience))
+                  (- (academic-year (LocalDate/parse date)) cohort))))
 
 (defn ->event [{:keys [key date to text]}]
   (let [d (LocalDate/parse date)]

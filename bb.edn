@@ -19,6 +19,7 @@
         :extra-paths ["test"]
         :requires ([clojure.test :as t]
                    [stmarks.checks-test]
+                   [stmarks.core-test]
                    [stmarks.key-dates-test])
-        :task (let [{:keys [fail error]} (t/run-tests 'stmarks.checks-test 'stmarks.key-dates-test)]
+        :task (let [{:keys [fail error]} (t/run-tests 'stmarks.checks-test 'stmarks.core-test 'stmarks.key-dates-test)]
                 (System/exit (if (zero? (+ fail error)) 0 1)))}}}

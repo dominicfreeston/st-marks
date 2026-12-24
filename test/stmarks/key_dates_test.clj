@@ -85,7 +85,8 @@
     "Kanneh Mason Class Assembly" #{:year-3}
     "Nursery Christmas performance to parents" #{:nursery}
     "Reception phonics workshop" #{:reception}
-    "Flu Spray – NHS Nurses in school Years R – 6" #{:reception :year-1 :year-2 :year-3 :year-4 :year-5 :year-6}
+    "Flu Spray – NHS Nurses in school Years R – 6" :all
+    "Years 3 – 4 swimming" #{:year-3 :year-4}
     "Year 6 Parents meeting PGL 2027" #{:year-6}
     "PSA Year 5 Cake Sale after school" :all
     "Nursery open usual times finishing at 3.20pm – rest of school early closure 1.30pm" :all
@@ -137,4 +138,5 @@
     (is (not (kd/for-cohort? palmer-trip 2022)))
     (is (kd/for-cohort? next-year 2022))
     (is (kd/for-cohort? {:audience #{:nursery} :date "2026-12-08"} 2027))
-    (is (kd/for-cohort? {:audience :all :date "2026-12-08"} 2015))))
+    (is (not (kd/for-cohort? {:audience :all :date "2026-12-08"} 2021))
+        "whole-school events are in their own feed")))
