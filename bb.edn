@@ -3,6 +3,16 @@
  {clean {:doc "Deletes the public folder"
          :requires ([babashka.fs :as fs])
          :task (fs/delete-tree "public")}
-  build {:doc "Builds the site and calendar feed into the public folder"
+  check {:doc "Checks data/holidays.edn for likely mistakes"
+         :requires ([stmarks.core :as core])
+         :task (do (core/check! (core/read-entries))
+                   (println "data/holidays.edn looks fine"))}
+  build {:doc "Checks the data, then builds the site and calendar feed into the public folder"
          :requires ([stmarks.core])
-         :task (stmarks.core/-main)}}}
+         :task (stmarks.core/-main)}
+  test {:doc "Runs the tests"
+        :extra-paths ["test"]
+        :requires ([clojure.test :as t]
+                   [stmarks.checks-test])
+        :task (let [{:keys [fail error]} (t/run-tests 'stmarks.checks-test)]
+                (System/exit (if (zero? (+ fail error)) 0 1)))}}}

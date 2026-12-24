@@ -1,6 +1,7 @@
 (ns stmarks.core
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
+            [stmarks.checks :as checks]
             [clojure.string :as str])
   (:import (java.time LocalDate ZoneOffset ZonedDateTime)
            (java.time.format DateTimeFormatter)))
@@ -87,10 +88,23 @@
   (.format (ZonedDateTime/now ZoneOffset/UTC)
            (DateTimeFormatter/ofPattern "yyyyMMdd'T'HHmmss'Z'")))
 
+(defn read-entries []
+  (edn/read-string (slurp holidays-file)))
+
+(defn check!
+  "Prints any problems with the holiday data and exits non-zero if there are some."
+  [entries]
+  (when-let [problems (seq (checks/problems entries))]
+    (binding [*out* *err*]
+      (println (str holidays-file " has " (count problems) " problem(s):"))
+      (doseq [p problems] (println " -" p)))
+    (System/exit 1)))
+
 (defn -main [& _]
-  (fs/delete-tree public-dir)
-  (fs/copy-tree static-dir public-dir)
-  (let [entries (edn/read-string (slurp holidays-file))
+  (let [entries (read-entries)
         out (fs/path public-dir feed-file)]
+    (check! entries)
+    (fs/delete-tree public-dir)
+    (fs/copy-tree static-dir public-dir)
     (spit (fs/file out) (calendar entries (now-stamp)))
     (println "wrote" (str out))))
