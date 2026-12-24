@@ -19,8 +19,8 @@
 
 (deftest early-finishes-are-key-dates-not-holidays
   (let [entries (holidays/read-entries)
-        key-dates [{:key ["2026-11-26" "Parents' evening"] :date "2026-11-26" :text "Parents' evening" :audience :all}
-                   {:key ["2026-11-12" "Rigby Class Assembly"] :date "2026-11-12" :text "Rigby Class Assembly" :audience #{:year-5}}]
+        key-dates [{:date "2026-11-26" :text "Parents' evening" :audience :all}
+                   {:date "2026-11-12" :text "Rigby Class Assembly" :audience #{:year-5}}]
         by-name (into {} (map (fn [[feed events]] [(:name feed) events]))
                       (core/feeds entries key-dates [2021]))
         summaries #(set (map :summary (by-name %)))

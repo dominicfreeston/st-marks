@@ -27,19 +27,16 @@
 (def first-cohort 2020)
 
 (defn check!
-  "Prints any problems with the data and exits non-zero if there are some.
-  Overrides that no longer match an entry only warn: they mustn't block a deploy."
-  [holiday-entries overrides key-date-entries classes-by-year]
+  "Prints any problems with the data and exits non-zero if there are some."
+  [holiday-entries key-date-entries classes-by-year]
   (let [problems (concat (map #(str holidays/holidays-file ": " %) (checks/problems holiday-entries))
-                         (map #(str kd/overrides-file ": " %) (kd/override-problems overrides))
+                         (kd/entry-problems key-date-entries)
                          (kd/classes-problems classes-by-year))]
-    (binding [*out* *err*]
-      (doseq [k (kd/orphaned-overrides overrides key-date-entries)]
-        (println "warning:" kd/overrides-file (pr-str k) "doesn't match any key date"))
-      (when (seq problems)
+    (when (seq problems)
+      (binding [*out* *err*]
         (println (count problems) "problem(s) with the data:")
-        (doseq [p problems] (println " -" p))
-        (System/exit 1)))))
+        (doseq [p problems] (println " -" p)))
+      (System/exit 1))))
 
 (defn- today [] (LocalDate/now (ZoneId/of "Europe/London")))
 
@@ -89,14 +86,10 @@
 
 (defn -main [& _]
   (let [holiday-entries (holidays/read-entries)
-        overrides (kd/read-overrides)
         {key-date-entries :entries} (kd/read-data)
         classes-by-year (kd/read-classes)
-        _ (check! holiday-entries overrides key-date-entries classes-by-year)
-        ctx (kd/context classes-by-year holiday-entries)
-        key-dates (->> key-date-entries
-                       (map #(kd/resolve-entry ctx overrides %))
-                       (remove :skip))
+        _ (check! holiday-entries key-date-entries classes-by-year)
+        key-dates (remove :skip key-date-entries)
         stamp (ical/now-stamp)
         cohorts (cohorts holiday-entries)
         page (inject-page-data (slurp (fs/file static-dir holidays-page))

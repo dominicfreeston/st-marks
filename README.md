@@ -9,8 +9,7 @@ Two small sites for parents at St Mark's Primary School, Ealing, built with [bab
 
 - `static/holidays/`, `static/lunch/`: each site's files, copied into `public/`. `static/holidays/_headers` serves `.ics` as `text/calendar`; the build fills the `page-data` script tag in `static/holidays/index.html`.
 - `data/holidays.edn`: the term dates. Holidays run from the Saturday after the last day of term to the day before pupils (or staff) return. Its `:early-finish` entries (last days of term) go in the key dates calendar, not the holidays one.
-- `data/key-dates.edn`: entries scraped from the school's [key dates page](https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/). Written by `bb scrape`; don't edit it.
-- `data/key-date-overrides.edn`: hand corrections to individual key dates (format at the top of the file).
+- `data/key-dates.edn`: entries scraped from the school's [key dates page](https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/), each with who it's for. Written by `bb scrape`; you can correct an entry by hand (fields explained at the top of the file).
 - `data/classes.edn`: class names by year group, keyed by school year. Each entry applies until a later one.
 - `certs/`: the intermediate certificate that issued the school's site certificate. The server sends a stale one instead, so `bb scrape` trusts this alongside the default roots. If the school renews under a different intermediate and doesn't fix its chain, the scrape fails; download the new one from the "CA Issuers" URL in the site's certificate.
 - `src/stmarks/`: `core.clj` builds everything, `checks.clj` checks the holiday data, `key_dates.clj` parses and classifies key dates, `scrape.clj` fetches them.
@@ -40,19 +39,20 @@ Feeds are built for every cohort from `first-cohort` (2020) in `src/stmarks/core
 
 ## Key dates
 
-A GitHub Actions workflow (`.github/workflows/refresh-key-dates.yml`) runs `bb scrape` every morning, commits any changes (which redeploys both sites) and opens an issue listing new entries the rules weren't sure about.
+A GitHub Actions workflow (`.github/workflows/refresh-key-dates.yml`) runs `bb scrape` every morning, commits any changes (which redeploys both sites) and opens an issue listing new entries the rules weren't sure about, rows it couldn't read, and entries the school removed.
 
 How entries are handled:
 
-- **Years.** The page shows no years, so each date gets the year that puts it nearest the day it was scraped.
+- **Years.** The page shows no years. It keeps a month or two of past entries and otherwise looks ahead, so each date gets the first matching year no more than 120 days before the scrape. Dates that come out more than 6 months ahead are flagged, in case they're stale rows read as next year's.
 - **Who it's for.** Year groups ("Year 5", "Y6", "Years R – 6", "Nursery", "Reception") and class names from `data/classes.edn` (for the school year of the entry) decide the audience. Entries mentioning "whole school", "rest of school" or the PSA, covering Reception to Year 6, or naming no year group at all, are for everyone.
 - **Duplicates.** Training days, first and last days of term are skipped when `data/holidays.edn` already has them. If it doesn't, they're published for everyone and flagged.
 - **Flagged.** An unknown "X Class", a year and class that don't match, or a weekend date is still published, and listed in the issue. Rows whose date can't be read are left out and listed too.
-- **History.** Entries stay once their date scrolls off the page. An entry that disappears while its date is still within the page's range was cancelled or reworded, so it's removed.
+- **Tagged once.** Each entry's audience is worked out when it's first scraped and stored with it. The scraper never changes an existing entry, so hand edits stay; rule changes only affect entries still to come.
+- **History.** Entries stay once their date scrolls off the page. An entry that disappears while its date is still within the page's range was cancelled or reworded, so it's removed and listed in the issue. A reworded entry comes back as a new one, without any hand edits.
 
-To fix an entry, add an override keyed by the `["YYYY-MM-DD" "text"]` shown in the issue. If the same mistake will recur, change the rules in `src/stmarks/key_dates.clj` instead. Overrides that stop matching any entry (usually because the school reworded it) are listed in the issue and warned about by `bb check`.
+To fix an entry, edit it in `data/key-dates.edn` (on GitHub is fine): change `:audience`, replace it with `:skip "reason"`, or add `:title`, `:event-date` or `:event-to`. Leave `:date` and `:text` alone; they identify the entry on the page. If the same mistake will recur, also change the rules in `src/stmarks/key_dates.clj`.
 
-Each September, check the class names on the school's [year group pages](https://www.st-marks.ealing.sch.uk/year-groups/). If any have changed, add an entry for the new school year to `data/classes.edn` rather than editing the old one, so past entries keep their year groups.
+Each September, check the class names on the school's [year group pages](https://www.st-marks.ealing.sch.uk/year-groups/). If any have changed, add an entry for the new school year to `data/classes.edn`, as early as you know the names: it's used for that year's entries even when they're listed before September.
 
 Scheduled GitHub workflows are paused after 60 days without a commit, which can happen over the summer. GitHub emails a warning first; re-enable the workflow from the Actions tab.
 
@@ -72,7 +72,7 @@ Subscribers pick up changes on their app's next refresh.
 - a bank holiday not covered by any holiday or closure
 - an early finish whose next weekday isn't a holiday or closure (early finishes are the last day of term)
 
-Bank holidays are calculated, not looked up, so one-off extra ones (jubilees, coronations) aren't checked. It also refuses malformed key date overrides.
+Bank holidays are calculated, not looked up, so one-off extra ones (jubilees, coronations) aren't checked. It also refuses malformed entries in `data/key-dates.edn` and `data/classes.edn`.
 
 ## Update the lunch menu
 

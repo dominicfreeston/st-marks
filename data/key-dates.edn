@@ -1,46 +1,92 @@
 ;; Written by `bb scrape` from https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/
-;; Don't edit by hand; use data/key-date-overrides.edn to correct entries.
+;; The scraper adds new entries and removes ones the school takes off the page, but never
+;; changes an existing entry, so you can correct these fields by hand:
+;;   :audience    :all, or a set of year groups, e.g. #{:year-5}
+;;                (:nursery :reception :year-1 :year-2 :year-3 :year-4 :year-5 :year-6)
+;;   :skip        a reason, instead of :audience, to leave the entry out of every calendar
+;;   :title       the event's title, if the page's text needs tidying
+;;   :event-date, :event-to   corrected dates, "YYYY-MM-DD"
+;; Don't edit :date or :text: they identify the entry on the page.
 {:entries
- [{:date "2026-11-02", :text "Staff Training Day school closed to pupils", :first-seen "2026-12-24"}
-  {:date "2026-11-03", :text "Pupils return to school – Welcome back", :first-seen "2026-12-24"}
-  {:date "2026-11-03", :text "Year 5 Palmer Class science museum trip", :first-seen "2026-12-24"}
-  {:date "2026-11-04", :text "Y6 Harris Trip – Docklands Museum", :first-seen "2026-12-24"}
-  {:date "2026-11-09", :text "Anti Bullying week begins with workshops in school today", :first-seen "2026-12-24"}
-  {:date "2026-11-10", :text "PSA Fireworks evening event", :first-seen "2026-12-24"}
-  {:date "2026-11-11", :text "Flu Spray – NHS Nurses in school Years R – 6", :first-seen "2026-12-24"}
-  {:date "2026-11-11", :text "Y6 Sharman Trip – Docklands Museum", :first-seen "2026-12-24"}
-  {:date "2026-11-12", :text "Rigby Class Assembly", :first-seen "2026-12-24"}
-  {:date "2026-11-12", :text "Year 6 Parents meeting PGL 2027", :first-seen "2026-12-24"}
-  {:date "2026-11-13", :text "Anti Bullying Workshops in school", :first-seen "2026-12-24"}
-  {:date "2026-11-17", :text "Year 4 Synagogue Trip", :first-seen "2026-12-24"}
-  {:date "2026-11-20", :text "Harris Class Assembly", :first-seen "2026-12-24"}
-  {:date "2026-11-24", :text "Year 6 Cinema trip – Kensuke’s Kingdom", :first-seen "2026-12-24"}
-  {:date "2026-11-25", :text "Year 5 Rigby Class trip to Science museum", :first-seen "2026-12-24"}
+ [{:date "2026-11-02",
+   :text "Staff Training Day school closed to pupils",
+   :first-seen "2026-12-24",
+   :skip "already in the holiday dates"}
+  {:date "2026-11-03",
+   :text "Pupils return to school – Welcome back",
+   :first-seen "2026-12-24",
+   :skip "already in the holiday dates"}
+  {:date "2026-11-03", :text "Year 5 Palmer Class science museum trip", :first-seen "2026-12-24", :audience #{:year-5}}
+  {:date "2026-11-04", :text "Y6 Harris Trip – Docklands Museum", :first-seen "2026-12-24", :audience #{:year-6}}
+  {:date "2026-11-09",
+   :text "Anti Bullying week begins with workshops in school today",
+   :first-seen "2026-12-24",
+   :audience :all}
+  {:date "2026-11-10", :text "PSA Fireworks evening event", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-11-11", :text "Flu Spray – NHS Nurses in school Years R – 6", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-11-11", :text "Y6 Sharman Trip – Docklands Museum", :first-seen "2026-12-24", :audience #{:year-6}}
+  {:date "2026-11-12", :text "Rigby Class Assembly", :first-seen "2026-12-24", :audience #{:year-5}}
+  {:date "2026-11-12", :text "Year 6 Parents meeting PGL 2027", :first-seen "2026-12-24", :audience #{:year-6}}
+  {:date "2026-11-13", :text "Anti Bullying Workshops in school", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-11-17", :text "Year 4 Synagogue Trip", :first-seen "2026-12-24", :audience #{:year-4}}
+  {:date "2026-11-20", :text "Harris Class Assembly", :first-seen "2026-12-24", :audience #{:year-6}}
+  {:date "2026-11-24", :text "Year 6 Cinema trip – Kensuke’s Kingdom", :first-seen "2026-12-24", :audience #{:year-6}}
+  {:date "2026-11-25",
+   :text "Year 5 Rigby Class trip to Science museum",
+   :first-seen "2026-12-24",
+   :audience #{:year-5}}
   {:date "2026-11-26",
    :text "Nursery open usual times finishing at 3.20pm – rest of school early closure 1.30pm",
-   :first-seen "2026-12-24"}
-  {:date "2026-11-26", :text "Whole School Parents’ evening – Early closure 1.30pm", :first-seen "2026-12-24"}
-  {:date "2026-11-27", :text "PSA Year 5 Cake Sale after school", :first-seen "2026-12-24"}
-  {:date "2026-11-27", :text "Zephaniah Assembly", :first-seen "2026-12-24"}
-  {:date "2026-12-01", :text "Book Fair after school this week", :first-seen "2026-12-24"}
-  {:date "2026-12-01", :text "PSA Wreath making workshop in school 7-9.30pm", :first-seen "2026-12-24"}
-  {:date "2026-12-04", :text "PSA Christmas Fair after school 3.45 – 6.30pm", :first-seen "2026-12-24"}
-  {:date "2026-12-04", :text "Turing Class Assembly", :first-seen "2026-12-24"}
-  {:date "2026-12-08", :text "Nursery Christmas performance to parents", :first-seen "2026-12-24"}
-  {:date "2026-12-09", :text "Kahlo Class Christmas performance to parents", :first-seen "2026-12-24"}
-  {:date "2026-12-10", :text "Mc Queen Christmas performance to parents", :first-seen "2026-12-24"}
-  {:date "2026-12-11", :text "PSA Gift sale in school AM", :first-seen "2026-12-24"}
+   :first-seen "2026-12-24",
+   :audience :all}
+  {:date "2026-11-26",
+   :text "Whole School Parents’ evening – Early closure 1.30pm",
+   :first-seen "2026-12-24",
+   :audience :all}
+  {:date "2026-11-27", :text "PSA Year 5 Cake Sale after school", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-11-27", :text "Zephaniah Assembly", :first-seen "2026-12-24", :audience #{:year-4}}
+  {:date "2026-12-01", :text "Book Fair after school this week", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-12-01", :text "PSA Wreath making workshop in school 7-9.30pm", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-12-04", :text "PSA Christmas Fair after school 3.45 – 6.30pm", :first-seen "2026-12-24", :audience :all}
+  {:date "2026-12-04", :text "Turing Class Assembly", :first-seen "2026-12-24", :audience #{:year-1}}
+  {:date "2026-12-08",
+   :text "Nursery Christmas performance to parents",
+   :first-seen "2026-12-24",
+   :audience #{:nursery}}
+  {:date "2026-12-09",
+   :text "Kahlo Class Christmas performance to parents",
+   :first-seen "2026-12-24",
+   :audience #{:reception}}
+  {:date "2026-12-10",
+   :text "Mc Queen Christmas performance to parents",
+   :first-seen "2026-12-24",
+   :audience #{:reception}}
+  {:date "2026-12-11", :text "PSA Gift sale in school AM", :first-seen "2026-12-24", :audience :all}
   {:date "2026-12-14",
    :text "Rock Steady Music students performances 10am and 2.15pm in school",
-   :first-seen "2026-12-24"}
+   :first-seen "2026-12-24",
+   :audience :all}
   {:date "2026-12-14",
    :text "Rock Steady music tuition pupils concert in school 10am and 2.15pm",
-   :first-seen "2026-12-24"}
-  {:date "2026-12-17", :text "Christmas Lunch / Wear your Christmas jumper to school today", :first-seen "2026-12-24"}
-  {:date "2026-12-18", :text "Last day of Autumn Term early closure 1.30pm", :first-seen "2026-12-24"}
-  {:date "2027-01-05", :text "Welcome back – First day of Spring Term", :first-seen "2026-12-24"}
-  {:date "2027-01-11", :text "Year 2 Trip to The Mandir *rearranged from December date", :first-seen "2026-12-24"}
-  {:date "2027-01-22", :text "Sawhney Class Assembly", :first-seen "2026-12-24"}
-  {:date "2027-01-27", :text "Johnson Class Assembly", :first-seen "2026-12-24"}
-  {:date "2027-01-29", :text "Kelly Class Assembly", :first-seen "2026-12-24"}],
+   :first-seen "2026-12-24",
+   :audience :all}
+  {:date "2026-12-17",
+   :text "Christmas Lunch / Wear your Christmas jumper to school today",
+   :first-seen "2026-12-24",
+   :audience :all}
+  {:date "2026-12-18",
+   :text "Last day of Autumn Term early closure 1.30pm",
+   :first-seen "2026-12-24",
+   :skip "already in the holiday dates"}
+  {:date "2027-01-05",
+   :text "Welcome back – First day of Spring Term",
+   :first-seen "2026-12-24",
+   :skip "already in the holiday dates"}
+  {:date "2027-01-11",
+   :text "Year 2 Trip to The Mandir *rearranged from December date",
+   :first-seen "2026-12-24",
+   :audience #{:year-2}}
+  {:date "2027-01-22", :text "Sawhney Class Assembly", :first-seen "2026-12-24", :audience #{:year-3}}
+  {:date "2027-01-27", :text "Johnson Class Assembly", :first-seen "2026-12-24", :audience #{:year-1}}
+  {:date "2027-01-29", :text "Kelly Class Assembly", :first-seen "2026-12-24", :audience #{:year-2}}],
  :unreadable []}

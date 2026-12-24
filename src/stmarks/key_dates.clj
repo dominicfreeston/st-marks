@@ -1,5 +1,5 @@
 (ns stmarks.key-dates
-  "Parses the school's key dates page, works out who each entry is for, and merges
+  "Parses the school's key dates page, works out who each new entry is for, and merges
   each scrape into data/key-dates.edn. Everything here is pure; stmarks.scrape does the IO."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
@@ -11,7 +11,6 @@
 
 (def page-url "https://www.st-marks.ealing.sch.uk/news-letters-dates/key-dates/")
 (def data-file "data/key-dates.edn")
-(def overrides-file "data/key-date-overrides.edn")
 (def classes-file "data/classes.edn")
 
 (def year-groups [:nursery :reception :year-1 :year-2 :year-3 :year-4 :year-5 :year-6])
@@ -25,9 +24,6 @@
 (defn read-data []
   (edn/read-string (slurp data-file)))
 
-(defn read-overrides []
-  (edn/read-string (slurp overrides-file)))
-
 (defn read-classes []
   (edn/read-string (slurp classes-file)))
 
@@ -35,6 +31,11 @@
   "The year the school year containing d started (school years start on 1 September)."
   [^LocalDate d]
   (if (>= (.getMonthValue d) 9) (.getYear d) (dec (.getYear d))))
+
+(defn- parse-date [s]
+  (try (LocalDate/parse s) (catch Exception _ nil)))
+
+(def ^:private fmt-day (DateTimeFormatter/ofPattern "EEE d MMM yyyy" Locale/UK))
 
 ;; Page parsing
 ;;;;;;;;;;;;;;;
@@ -80,18 +81,24 @@
            {:month nil :rows []}
            (re-seq #"(?s)<h3[^>]*>(.*?)</h3>|<tr[^>]*>(.*?)</tr>" html))))
 
-(defn- nearest-date
-  "The page gives no years, so pick the year that puts the date closest to today."
+(def past-days-on-page
+  "The page keeps a month or two of past entries; anything older than this is read as next year's."
+  120)
+
+(defn- upcoming-date
+  "The page gives no years, so take the first matching date no more than past-days-on-page ago."
   [^Month month day ^LocalDate today]
-  (->> [(dec (.getYear today)) (.getYear today) (inc (.getYear today))]
-       (keep #(try (LocalDate/of (int %) month (int day)) (catch Exception _ nil)))
-       (apply min-key #(Math/abs (.between ChronoUnit/DAYS today ^LocalDate %)))))
+  (let [cutoff (.minusDays today past-days-on-page)]
+    (->> [(dec (.getYear today)) (.getYear today) (inc (.getYear today))]
+         (keep #(try (LocalDate/of (int %) month (int day)) (catch Exception _ nil)))
+         (remove #(.isBefore ^LocalDate % cutoff))
+         first)))
 
 (def ^:private date-pattern
   #"(?i)(\d{1,2})(?:st|nd|rd|th)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?:st|nd|rd|th)?)?(?:\s+([a-z]+))?(?:\s+(\d{4}))?")
 
 (defn parse-row
-  "Returns {:date :to? :text} for a readable row, or {:problem ...}."
+  "Returns {:date :to? :text :year-inferred?} for a readable row, or {:problem ...}."
   [{:keys [month cells]} today]
   (let [[date-text text] cells]
     (if (or (not= 2 (count cells)) (str/blank? date-text) (str/blank? text))
@@ -104,7 +111,7 @@
           :else
           (let [start (try (if year
                              (LocalDate/of (Integer/parseInt year) ^Month m (Integer/parseInt day))
-                             (nearest-date m (Integer/parseInt day) today))
+                             (upcoming-date m (Integer/parseInt day) today))
                            (catch Exception _ nil))
                 end (when (and start end-day)
                       (try (.withDayOfMonth ^LocalDate start (Integer/parseInt end-day))
@@ -113,49 +120,8 @@
               (not start) {:problem (str "\"" date-text "\" isn't a real date")}
               (and end-day (or (not end) (not (.isAfter ^LocalDate end start))))
               {:problem (str "can't read the date range \"" date-text "\"")}
-              :else (cond-> {:date start :text text} end (assoc :to end)))))))))
-
-;; Merging scrapes
-;;;;;;;;;;;;;;;;;;
-
-(defn entry-key [{:keys [date text]}] [(str date) text])
-
-(defn- stored-form [{:keys [date to text]} first-seen]
-  (cond-> {:date (str date) :text text}
-    to (assoc :to (str to))
-    true (assoc :first-seen (str first-seen))))
-
-(defn merge-scrape
-  "Merges one scrape (parsed page rows) into the stored data.
-  Entries stay once their date has scrolled off the top of the page; an entry still
-  within the page's date range but no longer on it was cancelled or reworded, so it goes."
-  [{stored-entries :entries stored-unreadable :unreadable} rows ^LocalDate today]
-  (let [parsed (map #(merge % (parse-row % today)) rows)
-        readable (remove :problem parsed)
-        _ (when (empty? readable)
-            (throw (ex-info "No readable key dates on the page; has its layout changed?" {})))
-        window-start (reduce #(if (.isBefore ^LocalDate %2 %1) %2 %1) (map :date readable))
-        page-keys (set (map entry-key readable))
-        stored-keys (set (map entry-key stored-entries))
-        kept (filter #(or (page-keys (entry-key %))
-                          (.isBefore (LocalDate/parse (:date %)) window-start))
-                     stored-entries)
-        added (->> readable
-                   (remove #(stored-keys (entry-key %)))
-                   (map #(stored-form % today))
-                   (into {} (map (juxt entry-key identity)))
-                   vals)
-        seen-unreadable (into {} (map (juxt :cells :first-seen)) stored-unreadable)
-        unreadable (->> (filter :problem parsed)
-                        (map (fn [{:keys [cells problem]}]
-                               {:cells cells :problem problem
-                                :first-seen (get seen-unreadable cells (str today))}))
-                        distinct)]
-    {:data {:entries (vec (sort-by (juxt :date :text) (concat kept added)))
-            :unreadable (vec unreadable)}
-     :added (sort-by (juxt :date :text) added)
-     :removed (remove (set kept) stored-entries)
-     :new-unreadable (remove #(seen-unreadable (:cells %)) unreadable)}))
+              :else (cond-> {:date start :text text :year-inferred? (not year)}
+                      end (assoc :to end)))))))))
 
 ;; Working out who an entry is for
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -211,11 +177,9 @@
 (def ^:private single-year #"(?i)\b(?:years?|yr|y)\s?([R1-6])\b")
 (def ^:private named-class #"\b([A-Z][a-z]+(?:[\s-][A-Z][a-z]+)?)\s+[Cc]lass(?:es)?\b")
 
-(def ^:private fmt-day (DateTimeFormatter/ofPattern "EEE d MMM yyyy" Locale/UK))
-
 (defn- duplicate-check
   "Term-date entries (training days, last and first days of term) are already in the holiday
-  feed. Skip them when the holiday data agrees; flag them when it doesn't."
+  data. Skip them when the holiday data agrees; flag them when it doesn't."
   [{:keys [closures early-finishes]} ^LocalDate date text]
   (cond
     (re-find #"(?i)training day|\binset\b" text)
@@ -265,96 +229,145 @@
                                        (map index->year-group) years))
          :uncertain (vec uncertain)}))))
 
-(defn- override-for [overrides entry]
-  (get overrides (entry-key entry)))
+(def far-ahead-days
+  "Inferred dates further ahead than this are flagged: the row may be a stale entry from
+  more than past-days-on-page ago, read as next year's. Must be under 365 - past-days-on-page."
+  180)
 
-(defn resolve-entry
-  "The entry with its :audience (or :skip) worked out, applying any override.
-  An override means someone has checked the entry, so it's never uncertain."
-  [ctx overrides entry]
-  (let [{:keys [skip audience text date to]} (override-for overrides entry)
-        fixed (cond-> entry text (assoc :text text) date (assoc :date date) to (assoc :to to))
-        result (merge fixed (classify ctx fixed) {:key (entry-key entry)})]
-    (cond-> result
-      (override-for overrides entry) (assoc :uncertain [] :overridden true)
-      audience (-> (assoc :audience (if (= :all audience) :all (set audience))) (dissoc :skip))
-      skip (assoc :skip "skipped by an override"))))
+(defn tag
+  "A newly scraped row as a stored entry, with its audience (or :skip) worked out,
+  and the reasons a human should check it."
+  [ctx ^LocalDate today {:keys [date to text year-inferred?]}]
+  (let [{:keys [audience skip uncertain]} (classify ctx {:date date :text text})
+        far (when (and year-inferred? (> (.between ChronoUnit/DAYS today date) far-ahead-days))
+              (str "is more than " (quot far-ahead-days 30) " months away, so the year may be wrong"))]
+    {:entry (cond-> {:date (str date) :text text}
+              to (assoc :to (str to))
+              true (assoc :first-seen (str today))
+              skip (assoc :skip skip)
+              (not skip) (assoc :audience audience))
+     :uncertain (vec (remove nil? (conj (vec uncertain) far)))}))
 
-;; Overrides
-;;;;;;;;;;;;
+;; Merging scrapes
+;;;;;;;;;;;;;;;;;;
 
-(defn override-problems [overrides]
-  (for [[k v] overrides
-        :let [lbl (pr-str k)
-              audience (:audience v)
-              bad-keys (remove #{:skip :audience :text :date :to} (keys v))
-              bad-date (some #(when-let [s (get v %)] (when-not (try (LocalDate/parse s) (catch Exception _ nil)) s))
-                             [:date :to])
+(defn entry-key [{:keys [date text]}] [(str date) text])
+
+(defn merge-scrape
+  "Merges one scrape (page rows) into the stored data. Existing entries are never changed,
+  so hand edits survive. Entries stay once their date has scrolled off the top of the page;
+  an entry still within the page's date range but no longer on it was cancelled or
+  reworded, so it goes."
+  [ctx {stored-entries :entries stored-unreadable :unreadable} rows ^LocalDate today]
+  (let [parsed (map #(merge % (parse-row % today)) rows)
+        readable (remove :problem parsed)
+        _ (when (empty? readable)
+            (throw (ex-info "No readable key dates on the page; has its layout changed?" {})))
+        window-start (reduce #(if (.isBefore ^LocalDate %2 %1) %2 %1) (map :date readable))
+        page-keys (set (map entry-key readable))
+        stored-keys (set (map entry-key stored-entries))
+        kept (filter #(or (page-keys (entry-key %))
+                          (.isBefore (LocalDate/parse (:date %)) window-start))
+                     stored-entries)
+        added (->> readable
+                   (remove #(stored-keys (entry-key %)))
+                   (into {} (map (juxt entry-key identity)))
+                   vals
+                   (map #(tag ctx today %))
+                   (sort-by (comp (juxt :date :text) :entry)))
+        seen-unreadable (into {} (map (juxt :cells :first-seen)) stored-unreadable)
+        unreadable (->> (filter :problem parsed)
+                        (map (fn [{:keys [cells problem]}]
+                               {:cells cells :problem problem
+                                :first-seen (get seen-unreadable cells (str today))}))
+                        distinct)]
+    {:data {:entries (vec (sort-by (juxt :date :text) (concat kept (map :entry added))))
+            :unreadable (vec unreadable)}
+     :added added
+     :removed (remove (set kept) stored-entries)
+     :new-unreadable (remove #(seen-unreadable (:cells %)) unreadable)}))
+
+;; Checking hand edits
+;;;;;;;;;;;;;;;;;;;;;;
+
+(def ^:private entry-keys #{:date :to :text :first-seen :audience :skip :title :event-date :event-to})
+
+(defn entry-problems [entries]
+  (for [{:keys [date text first-seen audience skip title] :as e} entries
+        :let [bad-date (some #(when-let [s (get e %)] (when-not (and (string? s) (parse-date s)) [% s]))
+                             [:date :to :first-seen :event-date :event-to])
               msg (cond
-                    (not (and (vector? k) (= 2 (count k)) (every? string? k)))
-                    "an override's key must be [\"YYYY-MM-DD\" \"text exactly as on the page\"]"
-                    (seq bad-keys) (str "unknown override keys " (vec bad-keys))
+                    (not (and (string? date) (string? text) first-seen)) "needs :date, :text and :first-seen"
+                    (seq (remove entry-keys (keys e))) (str "unknown keys " (vec (remove entry-keys (keys e))))
+                    bad-date (str (first bad-date) " isn't a YYYY-MM-DD date: " (pr-str (second bad-date)))
+                    (= (some? audience) (some? skip)) "needs either :audience or :skip, not both"
+                    (and skip (not (string? skip))) ":skip must be a reason, e.g. \"duplicate\""
                     (and audience (not= :all audience)
-                         (not (and (coll? audience) (seq audience) (every? (set year-groups) audience))))
+                         (not (and (set? audience) (seq audience) (every? (set year-groups) audience))))
                     (str ":audience must be :all or a set of " year-groups)
-                    bad-date (str "not a YYYY-MM-DD date: " bad-date))]
+                    (and title (not (string? title))) ":title must be a string")]
         :when msg]
-    (str lbl ": " msg)))
-
-(defn orphaned-overrides
-  "Overrides that no longer match a stored entry, usually because the school reworded it."
-  [overrides entries]
-  (remove (set (map entry-key entries)) (keys overrides)))
+    (str data-file " " (pr-str (entry-key e)) ": " msg)))
 
 ;; Feeds
 ;;;;;;;;
 
+(defn event-dates
+  "The entry's [start end], using any hand-corrected dates."
+  [{:keys [date to event-date event-to]}]
+  (let [start (LocalDate/parse (or event-date date))]
+    [start (if-let [end (or event-to (when-not event-date to))] (LocalDate/parse end) start)]))
+
 (defn for-cohort?
   "Cohorts are named by the year they started Reception, so their year group changes each September."
-  [{:keys [audience date]} cohort]
+  [{:keys [audience] :as entry} cohort]
   (and (not= :all audience)
        (contains? (set (map year-index audience))
-                  (- (academic-year (LocalDate/parse date)) cohort))))
+                  (- (academic-year (first (event-dates entry))) cohort))))
 
-(defn ->event [{:keys [key date to text]}]
-  (let [d (LocalDate/parse date)]
-    {:uid (str "kd-" (.format d DateTimeFormatter/BASIC_ISO_DATE) "-"
-               (Integer/toHexString (.hashCode ^String (second key))))
-     :from d
-     :to (if to (LocalDate/parse to) d)
-     :summary text
+(defn ->event [{:keys [date text title] :as entry}]
+  (let [[from to] (event-dates entry)]
+    {:uid (str "kd-" (.format (LocalDate/parse date) DateTimeFormatter/BASIC_ISO_DATE) "-"
+               (Integer/toHexString (.hashCode ^String text)))
+     :from from
+     :to to
+     :summary (or title text)
      :description (str "From the school's key dates: " page-url)}))
 
 ;; Report
 ;;;;;;;;;
 
-(defn- audience-text [{:keys [audience]}]
-  (if (= :all audience) "everyone" (str/join ", " (map year-group-labels audience))))
+(defn- audience-text [{:keys [audience skip]}]
+  (cond skip (str "nobody (skipped: " skip ")")
+        (= :all audience) "everyone"
+        :else (str/join ", " (map year-group-labels audience))))
 
 (defn report
   "Markdown for a GitHub issue, or nil when there's nothing to check."
-  [{:keys [uncertain unreadable orphans]}]
-  (when (or (seq uncertain) (seq unreadable) (seq orphans))
+  [{:keys [uncertain unreadable removed]}]
+  (when (or (seq uncertain) (seq unreadable) (seq removed))
     (str/join
      "\n"
      (concat
       ["The key dates refresh found entries that need a human to check them."
        ""
-       (str "To change one, add an override to `" overrides-file "` (the snippet under each entry is its key), "
-            "or improve the rules in `src/stmarks/key_dates.clj`. Then close this issue.")]
+       (str "To correct an entry, edit it in `" data-file "` (its fields are explained at the top of the file), "
+            "or improve the rules in `src/stmarks/key_dates.clj` for entries still to come. Then close this issue.")]
       (when (seq uncertain)
         (concat ["" "## Published, but the rules weren't sure" ""]
-                (for [{:keys [key date text uncertain] :as e} uncertain]
+                (for [{{:keys [date text] :as e} :entry reasons :uncertain} uncertain]
                   (str "- **" date "** " text "\n"
                        "  - Published for: " (audience-text e) "\n"
-                       "  - Why: " (str/join "; " uncertain) "\n"
-                       "  - Override key: `" (pr-str key) "`"))))
+                       "  - Why: " (str/join "; " reasons)))))
       (when (seq unreadable)
         (concat ["" "## Not published: couldn't read the row" ""]
                 (for [{:keys [cells problem]} unreadable]
                   (str "- " (str/join " | " cells) " (" problem ")"))))
-      (when (seq orphans)
-        (concat ["" "## Overrides that no longer match an entry" ""
-                 "The school probably reworded or moved these. Update or delete them."
+      (when (seq removed)
+        (concat ["" "## Removed: no longer on the page" ""
+                 (str "Usually cancelled or reworded (a reworded entry appears again as a new one, "
+                      "without any hand edits). If the school removed these by mistake, they'll come back "
+                      "when the page is fixed.")
                  ""]
-                (for [k orphans] (str "- `" (pr-str k) "`"))))))))
+                (for [{:keys [date text] :as e} removed]
+                  (str "- **" date "** " text " (was for " (audience-text e) ")"))))))))
