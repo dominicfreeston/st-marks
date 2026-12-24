@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School holidays calendar: St Mark's Primary</title>
+<meta name="description" content="Subscribe to St Mark's Primary School, Ealing holidays, INSET days and early finishes in Google, Apple or Outlook calendar.">
+<meta name="apple-mobile-web-app-title" content="Holidays">
+<meta name="theme-color" content="#237A4B">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>">
+<style>
+:root{
+  --bg:#EEF3F0; --card:#FFFFFF; --ink:#15302A; --muted:#55706A; --line:#D3DFDA;
+  --veg:#237A4B; --vegbg:#E2F3E9; --main:#2A5DA8; --mainbg:#E4ECF8; --sweet:#8A5A00; --sweetbg:#FCEFC7;
+  --font: ui-rounded,"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1C19; --card:#172925; --ink:#E9F2EE; --muted:#9DB5AE; --line:#294039;
+    --veg:#6FD09A; --vegbg:#1B3A2D; --main:#8DB5F0; --mainbg:#1B2D48; --sweet:#F2C86B; --sweetbg:#3B2F12;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.45;min-height:100vh}
+.wrap{max-width:46rem;margin:0 auto;padding:1.25rem 1rem 3rem}
+header{margin-bottom:1.25rem}
+.school{font-size:.95rem;color:var(--muted);margin:0}
+h1{margin:0;font-size:clamp(2.1rem,8vw,3.4rem);line-height:1.05;letter-spacing:-.02em}
+.lede{margin:.35rem 0 1.5rem;font-size:1.15rem;color:var(--muted)}
+.buttons{display:grid;gap:.6rem}
+.buttons a{display:block;background:var(--veg);color:var(--card);text-decoration:none;text-align:center;font-weight:700;font-size:1.05rem;border-radius:.7rem;padding:.8rem 1rem;min-height:2.75rem}
+.buttons a:hover{filter:brightness(1.1)}
+.buttons a:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.extra{background:var(--card);border:2px solid var(--line);border-radius:1.1rem;padding:.9rem 1.15rem;margin-top:1rem}
+.extra b{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.4rem}
+.url{display:flex;gap:.5rem;align-items:center}
+.url input{flex:1;min-width:0;font:600 1rem var(--font);color:var(--ink);background:transparent;border:0;padding:0}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.7rem;padding:.55rem .9rem;min-height:2.75rem;cursor:pointer}
+button:hover{border-color:var(--ink)}
+.includes{background:var(--sweetbg);border-radius:1.1rem;padding:.9rem 1.15rem;margin-top:1rem}
+.includes b{display:block;font-size:.9rem;color:var(--sweet);margin-bottom:.15rem}
+.includes span{font-size:1.1rem;font-weight:600}
+.disclaimer{margin:2rem 0 0;font-size:.8rem;color:var(--muted);line-height:1.4}
+.disclaimer .updated{display:block;margin-bottom:.35rem}
+.disclaimer a{color:var(--main)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><p class="school">St Mark's Primary School, Ealing</p></header>
+  <h1>School holidays</h1>
+  <p class="lede">Add every holiday, INSET day and early finish to your calendar. Subscribe once and new dates appear automatically.</p>
+
+  <main class="buttons">
+    <a id="google" href="#">Add to Google Calendar</a>
+    <a id="apple" href="#">Add to Apple Calendar (iPhone, iPad, Mac)</a>
+    <a id="outlook" href="#">Add to Outlook.com</a>
+    <a id="office" href="#">Add to Outlook (work or school account)</a>
+  </main>
+
+  <div class="extra">
+    <b>Another calendar app? Subscribe to this address</b>
+    <div class="url">
+      <input id="ics-url" readonly aria-label="Calendar address">
+      <button id="copy" type="button">Copy</button>
+    </div>
+  </div>
+
+  <div class="includes">
+    <b>What's included</b>
+    <span>Half terms, Christmas, Easter and summer holidays, INSET days, occasional days, bank holidays and 1.30pm early finishes.</span>
+  </div>
+
+  <p class="disclaimer"><span class="updated">Dates last updated on 23 December 2026.</span>This site is not affiliated with St Mark's Primary School and may be out of date. Calendar apps check for changes every few hours, so updates can take up to a day to appear. The dates are taken from the term dates published by the school for <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2025/09/TERM-DATES-FOR-2026-2027-Final.pdf" target="_blank" rel="noopener">2026–27</a> and <a href="https://www.st-marks.ealing.sch.uk/wp-content/uploads/2026/09/TERM-DATES-FOR-2027-2028.pdf" target="_blank" rel="noopener">2027–28</a>. Always check there for the definitive version.</p>
+</div>
+<script>
+(function(){
+  var https = new URL("st-marks-school-holidays.ics", location.href).href;
+  var webcal = https.replace(/^https?:/, "webcal:");
+  var name = encodeURIComponent("St Mark's school holidays");
+  var $ = function(id){return document.getElementById(id)};
+  $("ics-url").value = https;
+  $("google").href = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal);
+  $("apple").href = webcal;
+  $("outlook").href = "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
+  $("office").href = "https://outlook.office.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
+  $("copy").addEventListener("click", function(){
+    navigator.clipboard.writeText(https).then(function(){ $("copy").textContent = "Copied"; });
+  });
+})();
+</script>
+</body>
+</html>

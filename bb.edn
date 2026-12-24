@@ -1,0 +1,8 @@
+{:paths ["src"]
+ :tasks
+ {clean {:doc "Deletes the public folder"
+         :requires ([babashka.fs :as fs])
+         :task (fs/delete-tree "public")}
+  build {:doc "Builds the site and calendar feed into the public folder"
+         :requires ([stmarks.core])
+         :task (stmarks.core/-main)}}}

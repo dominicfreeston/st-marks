@@ -1,0 +1,43 @@
+;; Holidays span the weekends either side, so each event covers every day pupils are off.
+;; Single-day entries use :date; ranges use :from and :to (inclusive).
+[;; 2026-27
+ {:kind :inset :date "2026-09-02"}
+ {:kind :holiday :name "October half term" :from "2026-10-24" :to "2026-11-01"}
+ {:kind :inset :date "2026-11-02"}
+ {:kind :early-finish :date "2026-12-18"}
+ {:kind :holiday :name "Christmas holidays" :from "2026-12-19" :to "2027-01-03"}
+ {:kind :inset :date "2027-01-04"}
+ {:kind :holiday :name "February half term" :from "2027-02-13" :to "2027-02-21"}
+ {:kind :early-finish :date "2027-03-25"}
+ {:kind :holiday :name "Easter holidays" :from "2027-03-26" :to "2027-04-11"}
+ {:kind :holiday :name "May Day bank holiday (school closed)" :date "2027-05-03"}
+ {:kind :holiday :name "May half term" :from "2027-05-29" :to "2027-06-06"}
+ {:kind :early-finish :date "2027-07-20"}
+ {:kind :inset :date "2027-07-21"}
+ {:kind :inset :date "2027-07-22"}
+ {:kind :occasional :date "2027-07-23"}
+ {:kind :occasional :date "2027-07-26"}
+ {:kind :occasional :date "2027-07-27"}
+ {:kind :holiday :name "Summer holidays" :from "2027-07-28" :to "2027-08-31"}
+
+ ;; 2027-28
+ {:kind :inset :date "2027-09-01"}
+ {:kind :holiday :name "October half term" :from "2027-10-23" :to "2027-10-31"}
+ {:kind :inset :date "2027-11-01"}
+ {:kind :early-finish :date "2027-12-17"}
+ {:kind :holiday :name "Christmas holidays" :from "2027-12-18" :to "2028-01-03"}
+ {:kind :inset :date "2028-01-04"}
+ {:kind :holiday :name "February half term" :from "2028-02-12" :to "2028-02-20"}
+ {:kind :early-finish :date "2028-03-31"}
+ ;; The PDF says "Friday 17th April", but 17 April 2028 is Easter Monday; pupils return Tue 18th.
+ {:kind :holiday :name "Easter holidays" :from "2028-04-01" :to "2028-04-17"}
+ {:kind :holiday :name "May Day bank holiday (school closed)" :date "2028-05-01"}
+ {:kind :holiday :name "May half term" :from "2028-05-27" :to "2028-06-04"}
+ {:kind :early-finish :date "2028-07-21"}
+ {:kind :inset :date "2028-07-24"}
+ {:kind :inset :date "2028-07-25"}
+ {:kind :occasional :date "2028-07-26"}
+ {:kind :occasional :date "2028-07-27"}
+ {:kind :occasional :date "2028-07-28"}
+ {:kind :holiday :name "Summer holidays" :from "2028-07-29" :to "2028-08-31"
+  :note "End date is a placeholder until the next year's term dates are published."}]
