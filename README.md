@@ -34,7 +34,7 @@ All in `public/holidays/`:
 | `st-marks-key-dates.ics` | key dates for the whole school, including every early closure |
 | `st-marks-key-dates-started-reception-YYYY.ics` | key dates for the year group that started Reception in September YYYY (both classes) |
 
-The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Palmer" into the right cohort for the current school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
+The feeds don't overlap, so a family subscribes to the first two and one cohort feed per child. A cohort's feed follows the children up the school, so parents never resubscribe; the landing page turns "my child is in Year 5" into the right cohort for the current school year. An event for several year groups (say "Years 3 – 4") appears in each of those cohorts' feeds; Reception to Year 6 together counts as whole-school.
 
 Feeds are built for every cohort from `first-cohort` (2020) in `src/stmarks/core.clj` onwards, so a subscribed feed never disappears, even after its children leave or old years are removed from `data/holidays.edn`.
 

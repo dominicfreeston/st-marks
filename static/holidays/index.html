@@ -77,11 +77,11 @@ button:hover{border-color:var(--ink)}
 
     <section class="cal" id="children">
       <h2>Your child's year group</h2>
-      <p>Trips, assemblies and performances for their year group, including both classes in it. The calendar moves up with your child each September, so you only subscribe once.</p>
+      <p>Trips, assemblies and performances for their year, covering both classes. The calendar moves up with your child each September, so you only subscribe once.</p>
       <div class="feed">
         <label class="pick">
-          <b>Which class are they in this year?</b>
-          <select class="feed-select"><option value="" selected disabled>Choose a class</option></select>
+          <b>Which year are they in?</b>
+          <select class="feed-select"><option value="" selected disabled>Choose a year</option></select>
           <p class="hint" hidden></p>
         </label>
       </div>
@@ -115,8 +115,8 @@ button:hover{border-color:var(--ink)}
         <button class="remove" type="button">Remove</button>
       </div>
       <label class="pick">
-        <b>Which class are they in this year?</b>
-        <select class="feed-select"><option value="" selected disabled>Choose a class</option></select>
+        <b>Which year are they in?</b>
+        <select class="feed-select"><option value="" selected disabled>Choose a year</option></select>
         <p class="hint" hidden></p>
       </label>
     </div>
@@ -170,17 +170,12 @@ button:hover{border-color:var(--ink)}
     sub.querySelector(".office").href = "https://outlook.office.com/calendar/0/addfromweb?url=" + encodeURIComponent(https) + "&name=" + name;
   }
 
-  function fillClasses(select){
+  function fillYears(select){
     groups.forEach(function(g){
-      var group = document.createElement("optgroup");
-      group.label = g.label;
-      g.classes.forEach(function(c){
-        var opt = document.createElement("option");
-        opt.value = "cohort-" + g.cohort;
-        opt.textContent = c + " (" + g.label + ")";
-        group.appendChild(opt);
-      });
-      select.appendChild(group);
+      var opt = document.createElement("option");
+      opt.value = "cohort-" + g.cohort;
+      opt.textContent = g.label + " (" + g.classes.join(" and ") + ")";
+      select.appendChild(opt);
     });
   }
 
@@ -192,14 +187,14 @@ button:hover{border-color:var(--ink)}
       var duplicate = feed && seen[feed.cohort];
       hint.hidden = !duplicate;
       hint.className = "hint warn";
-      hint.textContent = duplicate ? "Same year group as a child above, whose calendar already has these events." : "";
+      hint.textContent = duplicate ? "Same year as a child above, whose calendar already has these events." : "";
       setFeed(block, duplicate ? null : feed);
       if (feed) seen[feed.cohort] = true;
     });
   }
 
   function wireChild(block){
-    fillClasses(block.querySelector(".feed-select"));
+    fillYears(block.querySelector(".feed-select"));
     block.querySelector(".feed-select").addEventListener("change", updateChildren);
     var remove = block.querySelector(".remove");
     if (remove) remove.addEventListener("click", function(){ block.remove(); updateChildren(); });
